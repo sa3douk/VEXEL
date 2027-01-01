@@ -252,23 +252,16 @@ struct SVGPathShape: Shape {
 struct Pressable: ButtonStyle {
     var scale: CGFloat = 0.96
     func makeBody(configuration: Configuration) -> some View {
+        // no press animation: a tap changes state immediately
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
     }
 }
 
 // MARK: - Card entrance: opacity 0→1, y +14→0, 0.5s, stagger 40ms
 struct RiseIn: ViewModifier {
     let index: Int
-    @State private var shown = false
     func body(content: Content) -> some View {
         content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
-            .onAppear {
-                withAnimation(NX.curve.delay(Double(min(index, 6)) * 0.04)) { shown = true }
-            }
     }
 }
 

@@ -284,7 +284,6 @@ struct NXPlayer: View {
 
             if controlsVisible, host.failed == nil {
                 chrome
-                    .transition(.opacity)
                     .zIndex(3)
                     .allowsHitTesting(true)
             }
@@ -361,7 +360,7 @@ struct NXPlayer: View {
         VStack {
             HStack(alignment: .center, spacing: 8) {
                 if fullscreen {
-                    Button { withAnimation(.easeOut(duration: 0.2)) { fullscreen = false } } label: {
+                    Button { fullscreen = false } label: {
                         NXIcon(name: "back", size: 20, color: .white)
                             .rotationEffect(.degrees(-90))
                             .frame(width: 40, height: 40)
@@ -431,7 +430,7 @@ struct NXPlayer: View {
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
                 controlButton("full", size: 20, rotation: fullscreen ? 180 : 0) {
-                    withAnimation(.easeOut(duration: 0.22)) { fullscreen.toggle() }
+                    fullscreen.toggle()
                 }
             }
             .padding(.horizontal, 16)
@@ -540,17 +539,15 @@ struct NXPlayer: View {
     private func jump(_ seconds: Double) {
         host.skip(seconds)
         let id = Int(Date().timeIntervalSince1970 * 1000)
-        withAnimation(.easeOut(duration: 0.15)) { ripple = (seconds > 0 ? 1 : -1, id) }
+        ripple = (seconds > 0 ? 1 : -1, id)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            withAnimation(.easeIn(duration: 0.2)) {
-                if ripple?.id == id { ripple = nil }
-            }
+            if ripple?.id == id { ripple = nil }
         }
         scheduleHide()
     }
 
     private func toggleControls() {
-        withAnimation(.easeOut(duration: 0.18)) { controlsVisible.toggle() }
+        controlsVisible.toggle()
         if controlsVisible { scheduleHide() } else { cancelHide() }
     }
 
@@ -558,7 +555,7 @@ struct NXPlayer: View {
         cancelHide()
         let work = DispatchWorkItem {
             guard host.isPlaying else { return }
-            withAnimation(.easeIn(duration: 0.25)) { controlsVisible = false }
+            controlsVisible = false
         }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.2, execute: work)

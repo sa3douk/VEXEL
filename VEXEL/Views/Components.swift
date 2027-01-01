@@ -715,9 +715,7 @@ struct Shimmer: ViewModifier {
                 .allowsHitTesting(false)
             )
             .clipped()
-            .onAppear {
-                withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
-            }
+
     }
 }
 
@@ -792,6 +790,5 @@ struct DownloadProgressLabel: View {
             .clipShape(Capsule(style: .continuous))
             .allowsHitTesting(false)
         }
-        .animation(.linear(duration: 0.25), value: progress)
     }
 }

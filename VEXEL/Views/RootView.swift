@@ -97,7 +97,6 @@ struct RootView: View {
             VStack(spacing: 10) {
                 if let mini = miniItem {
                     MiniPlayer(item: mini, onClose: { miniDismissed = true })
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 NXDock(selection: $tab, highlight: parentOverride ?? tab) { picked in
                     // tapping the tab you are already on goes back to its root
@@ -134,7 +133,7 @@ struct RootView: View {
         .onAppear(perform: applyLaunchArguments)
         // tapping a tab takes the highlight back from a pushed screen, so the
         // selection pill always follows the tab the user picked
-        .onChange(of: tab) { _ in withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { parentOverride = nil } }
+        .onChange(of: tab) { _ in parentOverride = nil }
         .onChange(of: homePath.count) { if $0 == 0 { parentOverride = nil } }
         .onChange(of: subsPath.count) { if $0 == 0 { parentOverride = nil } }
         .onChange(of: searchPath.count) { if $0 == 0 { parentOverride = nil } }
@@ -178,7 +177,6 @@ struct NXDock: View {
     @Binding var selection: NXTab
     var highlight: NXTab
     var onReselect: (NXTab) -> Void = { _ in }
-    @Namespace private var pillNS
 
     var body: some View {
         dockRow
@@ -191,7 +189,7 @@ struct NXDock: View {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     if t == selection { onReselect(t) }
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { selection = t }
+                    selection = t
                 } label: {
                     VStack(spacing: 3) {
                         NXIcon(name: t.icon, size: 24, color: on ? NX.accent : NX.text.opacity(0.62))
@@ -211,8 +209,7 @@ struct NXDock: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 56)
                                 .nxGlassShape(Capsule(style: .continuous),
-                                              tint: Color.black.opacity(0.22), interactive: true)
-                                .matchedGeometryEffect(id: "tabPill", in: pillNS)
+                                              tint: Color.black.opacity(0.22))
                         }
                     }
                 }

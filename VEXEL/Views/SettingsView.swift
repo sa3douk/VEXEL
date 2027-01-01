@@ -123,7 +123,7 @@ struct SettingsView: View {
                 ForEach(NXTheme.palette) { choice in
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.easeOut(duration: 0.2)) { theme.select(choice) }
+                        theme.select(choice)
                     } label: {
                         Circle()
                             .fill(choice.color)

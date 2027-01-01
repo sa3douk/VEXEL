@@ -26,7 +26,7 @@ struct VEXELApp: App {
             .statusBar(hidden: true)
             .onAppear {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
-                    withAnimation(.easeOut(duration: 0.55)) { booted = true }
+                    booted = true
                 }
             }
         }

@@ -127,9 +127,9 @@ extension View {
     func nxGlassShape<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
         if #available(iOS 26.0, *) {
             if let tint = tint {
-                self.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+                self.glassEffect(.regular.tint(tint), in: shape)
             } else {
-                self.glassEffect(.regular.interactive(interactive), in: shape)
+                self.glassEffect(.regular, in: shape)
             }
         } else {
             self.background {
