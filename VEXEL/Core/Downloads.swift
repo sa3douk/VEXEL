@@ -259,7 +259,7 @@ final class DownloadManager: NSObject, ObservableObject {
             make(0, .downloading, 0.62, "1080p", 254_000_000, nil),
             make(1, .completed, 1.0, "720p", 96_000_000, nil),
             make(2, .paused, 0.18, "2160p", 252_000_000, nil),
-            make(3, .failed, 0.0, "1440p", 0, TR("فشل التنزيل"))
+            make(3, .failed, 0.0, "1440p", 0, TR("الاتصال اتقطع — جرّب تنزيله تاني من شاشة المشاهدة"))
         ]
         speeds[items[0].id] = 3_400_000
     }

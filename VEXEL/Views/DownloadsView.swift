@@ -62,10 +62,12 @@ struct DownloadsView: View {
                         Label(TR("مسح كل التحميلات"), systemImage: "trash")
                     }
                 } label: {
-                    NXIcon(name: "more", size: 18, color: NX.text)
+                    NXIcon(name: "more", size: 17, color: NX.text)
                         .frame(width: 34, height: 34)
+                        .background(Circle().fill(Color.white.opacity(0.07)))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
                 }
-                .nxGlassButton()
+                .buttonStyle(Pressable(scale: 0.94))
             } else {
                 Color.clear.frame(width: 34, height: 34)
             }

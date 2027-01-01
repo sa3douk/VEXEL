@@ -52,7 +52,10 @@ struct WatchView: View {
         }
         .scrollIndicators(.hidden)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showQuality) {
+        .sheet(isPresented: Binding(
+            get: { showQuality && qualityTarget != nil },
+            set: { if !$0 { showQuality = false; qualityTarget = nil } }
+        )) {
             if let target = qualityTarget {
                 QualitySheet(videoID: activeID, info: target) { option in
                     downloads.start(videoID: activeID, info: target, option: option)

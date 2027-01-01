@@ -445,7 +445,7 @@ struct MiniPlayer: View {
         HStack(spacing: 11) {
             ZStack {
                 RemoteImage(url: item.thumbURL, radius: 12)
-                    .frame(width: 92, height: 54)
+                    .frame(width: 78, height: 45)
                     .clipped()
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -470,9 +470,9 @@ struct MiniPlayer: View {
                 .frame(width: 30, height: 30)
                 .onTapGesture { onClose() }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .nxGlassRounded(20)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .nxGlassRounded(18)
         .padding(.horizontal, 16)
     }
 }
