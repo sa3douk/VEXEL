@@ -282,11 +282,12 @@ struct VideoCard: View {
                     .foregroundStyle(NX.text3)
                     .lineLimit(1)
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 NXIcon(name: "more", size: 16, color: NX.text3)
                     .frame(width: 22, height: 22)
                     .padding(.top, 2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .riseIn(index)
     }
@@ -521,6 +522,7 @@ struct ActionLabel: View {
                     .foregroundStyle(on ? NX.accent : NX.text)
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
         .frame(height: 38)
         .padding(.horizontal, title.isEmpty ? 13 : 16)
         .background {

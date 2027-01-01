@@ -159,6 +159,7 @@ struct WatchView: View {
     }
 
     private func actions(_ i: PipedStreamInfo) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
                 Button {
@@ -195,6 +196,7 @@ struct WatchView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
+        }
         .padding(.top, 12)
     }
 
@@ -212,6 +214,7 @@ struct WatchView: View {
                     Text(Loc.shared.subscribers(i.uploaderSubscriberCount ?? 0))
                         .font(NX.ar(11.5)).foregroundStyle(NX.text3).lineLimit(1)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(Pressable())
 
