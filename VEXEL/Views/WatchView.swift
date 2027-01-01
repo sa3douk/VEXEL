@@ -290,7 +290,6 @@ struct WatchView: View {
     private func load() async {
         loading = true
         playError = nil
-        stream = nil      // never keep playing the previous video while resolving
         if Demo.isOn {
             info = Demo.streamInfo(videoID) ?? Demo.streamInfo(Demo.videos.first?.videoID ?? "")
             loading = false

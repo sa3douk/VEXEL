@@ -296,7 +296,10 @@ struct NXPlayer: View {
             guard let u = newValue else { return }
             let shouldPlay = autoplay || wantsPlayback
             host.load(u, autoplay: shouldPlay)
-            if shouldPlay { wantsPlayback = false }
+            if shouldPlay {
+                host.play()          // a resolved stream always starts playing
+                wantsPlayback = false
+            }
         }
     }
 
@@ -330,7 +333,7 @@ struct NXPlayer: View {
         HStack(spacing: 2) {
             ForEach(0..<3, id: \.self) { i in
                 NXIcon(name: "back", size: 22, color: .white.opacity(0.95 - Double(i) * 0.22))
-                    .rotationEffect(.degrees(side > 0 ? -90 : 90))
+                    .rotationEffect(.degrees(side > 0 ? 180 : 0))
                     .offset(x: side > 0 ? CGFloat(i) * 6 : -CGFloat(i) * 6)
             }
             Text(side > 0 ? "10" : "10")
