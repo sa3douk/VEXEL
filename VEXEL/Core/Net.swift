@@ -493,12 +493,13 @@ final class CaptionStore: ObservableObject {
                 parsed.append(CaptionCue(start: start / 1000, end: (start + dur) / 1000, text: text))
             }
         }
+        let loaded = parsed
         await MainActor.run {
-            self.cues = parsed
+            self.cues = loaded
             self.loading = false
             self.label = name
             self.key = stamp
-            if !parsed.isEmpty { self.enabled = true }
+            if !loaded.isEmpty { self.enabled = true }
         }
     }
 }
