@@ -213,6 +213,11 @@ final class PlayerUIView: UIView {
 }
 
 // MARK: - Player chrome
+/// Screenshot-only switches, set from the launch arguments.
+enum NXDebug {
+    static var forceRipple = false
+}
+
 struct NXPlayer: View {
     @ObservedObject var host: PlayerHost
     var url: URL?
@@ -291,6 +296,7 @@ struct NXPlayer: View {
         .onAppear {
             if let u = url { host.load(u, autoplay: autoplay) }
             scheduleHide()
+            if NXDebug.forceRipple { ripple = (side: 1, id: 1) }
         }
         .onChange(of: url) { newValue in
             guard let u = newValue else { return }
@@ -330,22 +336,25 @@ struct NXPlayer: View {
     /// Double-tap feedback: a burst of arrows on the side being seeked, so the
     /// gesture reads as "skip" rather than the picture jumping.
     private func skipPill(_ side: Int) -> some View {
-        HStack(spacing: 2) {
-            ForEach(0..<3, id: \.self) { i in
-                NXIcon(name: "back", size: 22, color: .white.opacity(0.95 - Double(i) * 0.22))
-                    .rotationEffect(.degrees(side > 0 ? 180 : 0))
-                    .offset(x: side > 0 ? CGFloat(i) * 6 : -CGFloat(i) * 6)
+        // three horizontal arrows on the side being seeked, the seconds under
+        // them: right for forward, left for backward
+        VStack(spacing: 2) {
+            HStack(spacing: 0) {
+                ForEach(0..<3, id: \.self) { i in
+                    NXIcon(name: "back", size: 21, color: .white.opacity(0.95 - Double(i) * 0.20))
+                        .rotationEffect(.degrees(side > 0 ? 180 : 0))
+                }
             }
-            Text(side > 0 ? "10" : "10")
+            Text("10")
                 .font(NX.latin(13, .bold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 6)
         }
-        .padding(.horizontal, 10)
-        .frame(height: 52)
-        .background(Capsule().fill(Color.black.opacity(0.45)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.black.opacity(0.45))
+        )
     }
 
     private var chrome: some View {

@@ -304,6 +304,7 @@ struct WatchView: View {
             offline.duration = saved?.duration
             info = offline
             stream = ResolvedStream(url: local, source: TR("منزّل"), isHLS: false, qualities: [])
+            host.load(local, autoplay: store.settings.autoplay)
             loading = false
             return
         }
@@ -314,6 +315,9 @@ struct WatchView: View {
                             channelID: fetched.channelID, duration: fetched.duration)
             if let resolved = await StreamResolver.resolve(fetched, videoID: activeID) {
                 stream = resolved
+                // start it here rather than waiting for a view diff: one path,
+                // always with the same autoplay decision
+                host.load(resolved.url, autoplay: store.settings.autoplay)
                 if let best = resolved.qualities.first { host.setQuality(nil); host.qualityLabel = best.label }
             } else {
                 playError = TR("السيرفرات العامة مش قادرة تجيب الفيديو ده دلوقتي. جرّب فيديو تاني أو افتحه في يوتيوب.")
@@ -332,30 +336,27 @@ struct WatchView: View {
     @ViewBuilder
     private func downloadControl(_ i: PipedStreamInfo) -> some View {
         let item = downloads.item(activeID)
-        if let item, item.state == .downloading || item.state == .paused || item.state == .merging {
+        if let item, item.isActive || item.state == .paused {
+            // a live bar with the real percentage, not just an icon
             Button {
                 if item.state == .paused { downloads.resume(item.id) } else { downloads.pause(item.id) }
             } label: {
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.16), lineWidth: 3)
-                    Circle()
-                        .trim(from: 0, to: max(0.03, item.progress))
-                        .stroke(NX.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    if item.state == .paused {
-                        NXIcon(name: "play", size: 11, color: NX.text)
-                    } else {
-                        Text("\(Int(item.progress * 100))")
-                            .font(NX.latin(9, .bold))
-                            .foregroundStyle(NX.text)
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                DownloadProgressLabel(progress: item.progress,
+                                      text: item.state == .merging ? TR("دمج") : Fmt.percent(item.progress),
+                                      paused: item.state == .paused,
+                                      failed: false)
             }
-            .buttonStyle(Pressable(scale: 0.94))
+            .buttonStyle(Pressable(scale: 0.96))
         } else if let item, item.state == .completed {
             ActionLabel(icon: "check", title: TR("منزّل"), on: true)
+        } else if let item, item.state == .failed {
+            Button {
+                qualityTarget = i
+                showQuality = true
+            } label: {
+                DownloadProgressLabel(progress: 0, text: TR("فشل · جرّب"), paused: false, failed: true)
+            }
+            .buttonStyle(Pressable(scale: 0.96))
         } else {
             Button {
                 qualityTarget = i

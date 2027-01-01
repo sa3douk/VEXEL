@@ -11,6 +11,7 @@ enum NX {
     static let text     = Color(hex: 0xF6F7FA)
     static let text2    = Color(hex: 0xF6F7FA).opacity(0.72)
     static let text3    = Color(hex: 0xF6F7FA).opacity(0.48)
+    static let danger   = Color(hex: 0xE5484D)
     /// The accent is the user's choice; red is the default.
     static var accent: Color { NXTheme.shared.accent }
     static let chipBg   = Color(hex: 0x272727)          // YouTube chip surface

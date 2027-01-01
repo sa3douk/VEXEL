@@ -141,6 +141,10 @@ struct RootView: View {
         case "search", "explore": tab = .explore
         case "library": tab = .settings
         case "settings": tab = .settings
+        case "seek":
+            NXDebug.forceRipple = true
+            tab = .home
+            homePath.append(Route.watch(parts.count > 1 ? parts[1] : "demo01"))
         case "watch", "quality":
             tab = .home
             homePath.append(Route.watch(parts.count > 1 ? parts[1] : "demo01"))

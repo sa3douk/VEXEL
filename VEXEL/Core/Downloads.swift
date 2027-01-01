@@ -108,37 +108,60 @@ final class DownloadManager: NSObject, ObservableObject {
     // MARK: - what can be downloaded
 
     /// Every height the video offers, highest first, with a size estimate.
+    ///
+    /// YouTube's player hands out no ready-made file: picture and sound arrive
+    /// as two separate streams. Only mp4 can be put back together on the
+    /// device, so the list is built from H.264 mp4 video plus AAC audio, and
+    /// heights YouTube only offers in VP9/AV1 are left out instead of failing
+    /// halfway through the download.
     static func options(for info: PipedStreamInfo) -> [DownloadOption] {
         let duration = Double(info.duration ?? 0)
-        var byHeight: [Int: DownloadOption] = [:]
 
+        func isMp4(_ s: PipedStream) -> Bool {
+            let m = (s.mimeType ?? "").lowercased()
+            return m.isEmpty || m.contains("mp4")
+        }
+        func isH264(_ s: PipedStream) -> Bool {
+            let m = (s.mimeType ?? "").lowercased()
+            return m.isEmpty || m.contains("avc1")
+        }
+
+        // the best video stream for each height: H.264 wins over anything else
+        var best: [Int: PipedStream] = [:]
         for s in info.videoStreams ?? [] {
-            guard let url = s.url, !url.isEmpty else { continue }
+            guard let u = s.url, !u.isEmpty else { continue }
+            if s.videoOnly == false, (s.mimeType ?? "").contains("mp4a") {
+                // a muxed file: no audio pass needed
+                let h = StreamResolver.heightOf(s.quality)
+                guard h > 0 else { continue }
+                best[h] = s
+                continue
+            }
+            guard isMp4(s) else { continue }
             let h = StreamResolver.heightOf(s.quality)
             guard h > 0 else { continue }
-            let isMuxed = (s.videoOnly != true) && (s.muxed != false)
-            if isMuxed {
-                let size = s.contentLength.map { Int64($0) } ?? estimate(bitrate: s.bitrate, duration: duration)
-                byHeight[h] = DownloadOption(id: "\(h)", height: h, label: "\(h)p", bytes: size,
-                                             muxed: s, video: nil, audio: nil)
-            } else if byHeight[h]?.muxed == nil && byHeight[h] == nil {
-                let size = s.contentLength.map { Int64($0) } ?? estimate(bitrate: s.bitrate, duration: duration)
-                byHeight[h] = DownloadOption(id: "\(h)", height: h, label: "\(h)p", bytes: size,
-                                             muxed: nil, video: s, audio: nil)
+            if let cur = best[h] {
+                if isH264(cur) || !isH264(s) { continue }
             }
+            best[h] = s
         }
 
         let bestAudio = (info.audioStreams ?? [])
-            .filter { ($0.url ?? "").isEmpty == false }
+            .filter { ($0.url ?? "").isEmpty == false && isMp4($0) }
             .max { ($0.bitrate ?? 0) < ($1.bitrate ?? 0) }
         let audioBytes = bestAudio.map { s -> Int64 in
             s.contentLength.map { Int64($0) } ?? estimate(bitrate: s.bitrate, duration: duration)
         } ?? 0
 
-        return byHeight.values.map { o in
-            guard o.muxed == nil else { return o }
-            return DownloadOption(id: o.id, height: o.height, label: o.label,
-                                  bytes: o.bytes + audioBytes, muxed: nil, video: o.video, audio: bestAudio)
+        return best.map { pair -> DownloadOption in
+            let (h, s) = pair
+            let videoBytes = s.contentLength.map { Int64($0) } ?? estimate(bitrate: s.bitrate, duration: duration)
+            let muxed = (s.mimeType ?? "").contains("mp4a")
+            return DownloadOption(id: "\(h)", height: h, label: "\(h)p",
+                                  bytes: videoBytes + (muxed ? 0 : audioBytes),
+                                  muxed: muxed ? s : nil,
+                                  video: muxed ? nil : s,
+                                  audio: muxed ? nil : bestAudio)
         }
         .sorted { $0.height > $1.height }
     }
@@ -336,6 +359,12 @@ extension DownloadManager: URLSessionDownloadDelegate {
                     totalBytesExpectedToWrite: Int64) {
         guard let key = downloadTask.taskDescription else { return }
         let id = key.replacingOccurrences(of: "|audio", with: "")
+        if key.hasSuffix("|audio") {
+            // the picture is already down: keep the bar where it is while the
+            // sound arrives, so it never jumps back
+            update(id) { if $0.state != .merging { $0.state = .merging } }
+            return
+        }
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : 0
 
         let now = Date()
@@ -350,9 +379,11 @@ extension DownloadManager: URLSessionDownloadDelegate {
 
         update(id) {
             $0.bytes = totalBytesWritten
-            if total > 0 {
-                $0.total = total
-                $0.progress = min(1, Double(totalBytesWritten) / Double(total))
+            if total > 0 { $0.total = total }
+            if $0.total > 0 {
+                // the server often sends no length: the picker's estimate is
+                // then the yardstick, held just under 100% until the file lands
+                $0.progress = min(0.99, Double(totalBytesWritten) / Double($0.total))
             }
             if $0.state != .downloading && $0.state != .merging { $0.state = .downloading }
         }
@@ -361,6 +392,10 @@ extension DownloadManager: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
         guard let key = downloadTask.taskDescription else { return }
+        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            fail(id, TR("السيرفر رفض التنزيل (\(http.statusCode))"))
+            return
+        }
         let isAudio = key.hasSuffix("|audio")
         let id = key.replacingOccurrences(of: "|audio", with: "")
         let temp = tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))
@@ -380,7 +415,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
 
         if jobs[id]?.needsAudio == true {
             jobs[id]?.videoTemp = temp
-            update(id) { $0.state = .merging }
+            update(id) { $0.state = .merging; $0.progress = max($0.progress, 0.99) }
             if let audio = jobs[id]?.audioRemote {
                 enqueue(id, url: audio, key: id + "|audio")
             } else {
@@ -418,6 +453,12 @@ extension DownloadManager {
                 try? FileManager.default.removeItem(at: audioURL)
                 finish(id, from: out)
             } catch {
+                // merging failed: take YouTube's own single file with sound
+                if let u = await InnerTube.muxedURL(id) {
+                    jobs[id] = Job(needsAudio: false)
+                    enqueue(id, url: u, key: id)
+                    return
+                }
                 fail(id, TR("فشل التنزيل"))
             }
         }
@@ -445,8 +486,18 @@ extension DownloadManager {
             try target.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: aTrack, at: .zero)
         }
 
+        // passthrough keeps the original H.264 and AAC untouched, which is
+        // fast and cannot fail on a codec the device will not re-encode
+        if let out = try? await export(composition, preset: AVAssetExportPresetPassthrough) {
+            return out
+        }
+        return try await export(composition, preset: AVAssetExportPresetHighestQuality)
+    }
+
+    private static func export(_ composition: AVMutableComposition,
+                               preset: String) async throws -> URL {
         let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
-        guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
+        guard let export = AVAssetExportSession(asset: composition, presetName: preset) else {
             throw NSError(domain: "VEXEL", code: 2, userInfo: [NSLocalizedDescriptionKey: "no exporter"])
         }
         export.outputURL = out
@@ -457,6 +508,7 @@ extension DownloadManager {
                 if export.status == .completed {
                     cont.resume()
                 } else {
+                    try? FileManager.default.removeItem(at: out)
                     cont.resume(throwing: export.error ?? NSError(domain: "VEXEL", code: 3,
                                                                   userInfo: [NSLocalizedDescriptionKey: "export failed"]))
                 }

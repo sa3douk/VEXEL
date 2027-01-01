@@ -696,3 +696,41 @@ struct SkeletonCard: View {
         }
     }
 }
+
+// MARK: - Download progress (a filling bar inside the pill)
+struct DownloadProgressLabel: View {
+    let progress: Double
+    let text: String
+    var paused: Bool = false
+    var failed: Bool = false
+
+    private var tint: Color { failed ? NX.danger : NX.accent }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            NXIcon(name: failed ? "download" : (paused ? "play" : "download"),
+                   size: 15, color: failed ? tint : NX.text)
+            Text(text)
+                .font(NX.ar(12.5, .semibold))
+                .foregroundStyle(failed ? tint : NX.text)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .frame(height: 38)
+        .padding(.horizontal, 16)
+        .fixedSize(horizontal: true, vertical: false)
+        .nxGlassShape(Capsule(style: .continuous),
+                      tint: failed ? tint.opacity(0.18) : NX.accent.opacity(0.16),
+                      interactive: true)
+        .overlay(alignment: .leading) {
+            GeometryReader { g in
+                Capsule(style: .continuous)
+                    .fill(tint.opacity(0.30))
+                    .frame(width: max(0, min(1, progress)) * g.size.width)
+            }
+            .clipShape(Capsule(style: .continuous))
+            .allowsHitTesting(false)
+        }
+        .animation(.linear(duration: 0.25), value: progress)
+    }
+}
