@@ -71,6 +71,7 @@ jobs:
 
   screenshots:
     name: Simulator screenshots
+    timeout-minutes: 20
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -132,6 +133,15 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$APP"
+          # a stuck screenshot must never block the whole run
+          shot() {
+            xcrun simctl io "$UDID" screenshot "$1" &
+            pid=$!
+            n=0
+            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 24 ]; do sleep 0.5; n=$((n+1)); done
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+          }
           for lang in ar en; do
             mkdir -p "shots/$lang"
             for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
@@ -146,7 +156,7 @@ jobs:
                 settings*) name="$screen" ;;
                 *)         name="$screen" ;;
               esac
-              xcrun simctl io "$UDID" screenshot "shots/$lang/$name.png"
+              shot "shots/$lang/$name.png"
               echo "captured $lang/$name"
             done
           done
