@@ -19,7 +19,9 @@ struct ChannelView: View {
                     if loading {
                         LoadingBox()
                     } else if let c = channel {
-                        banner(c)
+                        if let b = c.bannerUrl, !b.isEmpty, URL(string: b) != nil {
+                            banner(c)
+                        }
                         head(c)
                         tabsRow
                         if tab == 0 {
@@ -97,15 +99,35 @@ struct ChannelView: View {
     }
 
     private func head(_ c: PipedChannel) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(c.name ?? "")
-                .font(NX.ar(17, .bold))
-                .foregroundStyle(NX.text)
-                .lineLimit(2)
-            Text(metaLine(c))
-                .font(NX.ar(12))
-                .foregroundStyle(NX.text3)
-                .lineLimit(1)
+        let hasBanner = c.bannerUrl.map { !$0.isEmpty && URL(string: $0) != nil } ?? false
+        return VStack(alignment: .leading, spacing: 4) {
+            if hasBanner {
+                Text(c.name ?? "")
+                    .font(NX.ar(17, .bold))
+                    .foregroundStyle(NX.text)
+                    .lineLimit(2)
+                Text(metaLine(c))
+                    .font(NX.ar(12))
+                    .foregroundStyle(NX.text3)
+                    .lineLimit(1)
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    ChannelAvatar(spec: c.avatarUrl, size: 72)
+                        .overlay(Circle().strokeBorder(NX.bg, lineWidth: 3))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(c.name ?? "")
+                            .font(NX.ar(17, .bold))
+                            .foregroundStyle(NX.text)
+                            .lineLimit(2)
+                        Text(metaLine(c))
+                            .font(NX.ar(12))
+                            .foregroundStyle(NX.text3)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
             HStack(spacing: 8) {
                 Button {
                     store.toggleSub(channelID: c.id, name: c.name, avatar: c.avatarUrl, subscribers: c.subscriberCount)
@@ -126,21 +148,13 @@ struct ChannelView: View {
                         }
                 }
                 .buttonStyle(Pressable(scale: 0.96))
-
-                Button { } label: {
-                    NXIcon(name: "bell", size: 17, color: NX.text)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.white.opacity(0.10)))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-                }
-                .buttonStyle(Pressable(scale: 0.96))
                 Spacer(minLength: 0)
             }
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
-        .padding(.top, 46)
+        .padding(.top, hasBanner ? 46 : 14)
     }
 
     private func metaLine(_ c: PipedChannel) -> String {
