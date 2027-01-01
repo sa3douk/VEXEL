@@ -327,7 +327,7 @@ struct NXPlayer: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.top, fullscreen ? 12 : max(8, topInset + 4))
+            .padding(.top, fullscreen ? 12 : max(8, topInset - 8))
 
             Spacer(minLength: 0)
             bottomBar
