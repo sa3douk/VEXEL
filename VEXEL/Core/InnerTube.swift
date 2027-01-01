@@ -390,16 +390,24 @@ enum InnerTube {
 
     // MARK: home
 
-    static func home() async throws -> [PipedVideoItem] {
+    static func home() async throws -> (items: [PipedVideoItem], next: String?) {
         let guest = await visitor()
         let r = try await post("browse", client: .vr, body: ["browseId": "FEwhat_to_watch"], visitor: guest)
         var items = collectVideos(r["contents"])
+        var token = continuation(r)
         if items.isEmpty {
             // Without a visitor id the feed comes back empty; retry once with the web client.
             let w = try await post("browse", client: .web, body: ["browseId": "FEwhat_to_watch"], visitor: guest)
             items = collectVideos(w["contents"])
+            token = continuation(w)
         }
-        return dedupe(items)
+        return (dedupe(items), token)
+    }
+
+    /// The next page of the home feed.
+    static func homeMore(_ token: String) async throws -> (items: [PipedVideoItem], next: String?) {
+        let r = try await post("browse", client: .vr, body: ["continuation": token], visitor: await visitor())
+        return (collectVideos(r["onResponseReceivedActions"]), continuation(r))
     }
 
     // MARK: search

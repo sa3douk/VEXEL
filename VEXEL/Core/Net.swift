@@ -238,12 +238,26 @@ struct SearchPage {
 }
 
 enum API {
-    static func home(region: String) async throws -> [PipedVideoItem] {
-        if let items = try? await InnerTube.home(), !items.isEmpty { return items }
-        if let items = try? await PipedClient.shared.trending(region: region), !items.isEmpty { return items }
+    struct HomePage {
+        var items: [PipedVideoItem]
+        var next: String?
+    }
+
+    static func home(region: String) async throws -> HomePage {
+        if let page = try? await InnerTube.home(), !page.items.isEmpty {
+            return HomePage(items: page.items, next: page.next)
+        }
+        if let items = try? await PipedClient.shared.trending(region: region), !items.isEmpty {
+            return HomePage(items: items, next: nil)
+        }
         let inv = await InvidiousClient.trending(region: region)
         if inv.isEmpty { throw NXError.network(TR("السيرفرات مش راجعة بفيديوهات دلوقتي. جرّب تحديث.")) }
-        return inv
+        return HomePage(items: inv, next: nil)
+    }
+
+    static func homeMore(_ token: String) async -> HomePage? {
+        guard let page = try? await InnerTube.homeMore(token), !page.items.isEmpty else { return nil }
+        return HomePage(items: page.items, next: page.next)
     }
 
     static func search(_ q: String, filter: SearchFilter = SearchFilter(), region: String) async throws -> SearchPage {

@@ -23,6 +23,8 @@ struct HomeView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var activeChip = 0
+    @State private var next: String?
+    @State private var loadingMore = false
 
     private var chips: [String] {
         [TR("الكل"), TR("موسيقى"), TR("ألعاب"), TR("تعلّم"), TR("تفسير"), TR("فيزياء"), TR("طبخ"), TR("تقنية"), TR("بودكاست")]
@@ -64,6 +66,7 @@ struct HomeView: View {
                             guard activeChip != i else { return }
                             activeChip = i
                             items = []
+                            next = nil
                             loading = true
                             Task { await load() }
                         }
@@ -110,9 +113,45 @@ struct HomeView: View {
                     }
                     .buttonStyle(Pressable())
                 }
+                endOfFeed
             }
             .padding(.horizontal, NX.hpad)
             .padding(.bottom, 20)
+        }
+    }
+
+    /// The end of the list: pulls the next page, then says there is nothing left.
+    @ViewBuilder private var endOfFeed: some View {
+        if let token = next {
+            ProgressView()
+                .tint(NX.text3)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
+                .onAppear {
+                    guard !loadingMore else { return }
+                    loadingMore = true
+                    Task {
+                        if let page = await API.homeMore(token) {
+                            var more = page.items
+                            if store.settings.cleanFeed { more = HomeView.clean(more) }
+                            let known = Set(items.compactMap { $0.videoID })
+                            items.append(contentsOf: more.filter { id in
+                                guard let v = id.videoID else { return false }
+                                return !known.contains(v)
+                            })
+                            next = page.next
+                        } else {
+                            next = nil
+                        }
+                        loadingMore = false
+                    }
+                }
+        } else if !items.isEmpty {
+            Text(TR("وصلت لآخر القائمة"))
+                .font(NX.ar(12))
+                .foregroundStyle(NX.text3)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 22)
         }
     }
 
@@ -187,11 +226,14 @@ struct HomeView: View {
         error = nil
         do {
             if activeChip == 0 {
-                var feed = try await API.home(region: store.settings.region)
+                let page = try await API.home(region: store.settings.region)
+                next = page.next
+                var feed = page.items
                 if store.settings.cleanFeed { feed = HomeView.clean(feed) }
                 items = feed
             } else {
                 let page = try await API.search(chips[activeChip], region: store.settings.region)
+                next = page.next
                 items = page.items.filter { !$0.isChannel }
             }
             if items.isEmpty { error = TR("السيرفرات مش راجعة بفيديوهات دلوقتي. جرّب تحديث.") }

@@ -17,6 +17,8 @@ struct SearchView: View {
     @FocusState private var focused: Bool
     @State private var suggestWork: DispatchWorkItem?
     @State private var sortMode: SortMode = .relevance
+    @State private var nextToken: String?
+    @State private var loadingMore = false
     @State private var unsorted: [PipedVideoItem] = []
 
     enum SortMode { case relevance, views, newest }
@@ -239,6 +241,33 @@ struct SearchView: View {
                         }
                         .buttonStyle(Pressable())
                     }
+                if let token = nextToken {
+                    ProgressView()
+                        .tint(NX.text3)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                        .onAppear {
+                            guard !loadingMore else { return }
+                            loadingMore = true
+                            Task {
+                                if let more = try? await API.searchMore(token), !more.items.isEmpty {
+                                    unsorted.append(contentsOf: more.items)
+                                    applySort()
+                                    nextToken = more.next
+                                } else {
+                                    nextToken = nil
+                                }
+                                loadingMore = false
+                            }
+                        }
+                } else if !results.isEmpty {
+                    Text(TR("وصلت لآخر القائمة"))
+                        .font(NX.ar(12))
+                        .foregroundStyle(NX.text3)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                }
+
                 }
             }
         }
@@ -283,6 +312,7 @@ struct SearchView: View {
             let page = try await API.search(q, filter: SearchFilter(type: searchType), region: store.settings.region)
             unsorted = page.items
             results = page.items
+            nextToken = page.token
             applySort()
             if results.isEmpty { error = TR("مفيش حاجة بالاسم ده") }
         } catch {
