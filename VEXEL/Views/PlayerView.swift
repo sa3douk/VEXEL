@@ -324,15 +324,25 @@ struct NXPlayer: View {
         .buttonStyle(Pressable(scale: 0.94))
     }
 
+    /// Double-tap feedback: a burst of arrows on the side being seeked, so the
+    /// gesture reads as "skip" rather than the picture jumping.
     private func skipPill(_ side: Int) -> some View {
-        VStack(spacing: 3) {
-            NXIcon(name: "back", size: 16, color: .white)
-                .rotationEffect(.degrees(side > 0 ? -90 : 90))
-            Text("10").font(NX.latin(9, .bold)).foregroundStyle(.white)
+        HStack(spacing: 2) {
+            ForEach(0..<3, id: \.self) { i in
+                NXIcon(name: "back", size: 22, color: .white.opacity(0.95 - Double(i) * 0.22))
+                    .rotationEffect(.degrees(side > 0 ? -90 : 90))
+                    .offset(x: side > 0 ? CGFloat(i) * 6 : -CGFloat(i) * 6)
+            }
+            Text(side > 0 ? "10" : "10")
+                .font(NX.latin(13, .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6)
         }
-        .frame(width: 44, height: 44)
-        .nxGlassCapsule()
-        .transition(.opacity)
+        .padding(.horizontal, 10)
+        .frame(height: 52)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
 
     private var chrome: some View {

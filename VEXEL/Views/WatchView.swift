@@ -253,10 +253,17 @@ struct WatchView: View {
             if !rel.isEmpty {
                 SectionHeader(title: TR("التالي")).padding(.top, 22)
                 ForEach(rel.prefix(14)) { r in
-                    NavigationLink(value: Route.watch(r.videoID ?? "")) {
+                    // plays in place instead of pushing a second watch screen,
+                    // so the back button always returns to where he came from
+                    Button {
+                        guard let id = r.videoID, id != activeID else { return }
+                        currentID = id
+                        Task { await load() }
+                    } label: {
                         VideoRow(item: r)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 9)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(Pressable())
                 }
@@ -283,6 +290,7 @@ struct WatchView: View {
     private func load() async {
         loading = true
         playError = nil
+        stream = nil      // never keep playing the previous video while resolving
         if Demo.isOn {
             info = Demo.streamInfo(videoID) ?? Demo.streamInfo(Demo.videos.first?.videoID ?? "")
             loading = false
