@@ -210,6 +210,9 @@ final class DownloadManager: NSObject, ObservableObject {
     private func enqueue(_ videoID: String, url: URL, key: String) {
         var request = URLRequest(url: url)
         request.timeoutInterval = 60 * 60
+        // YouTube's file servers stall on a plain GET and answer a ranged one
+        // at full speed; asking for "bytes=0-" gets the whole file the fast way
+        request.setValue("bytes=0-", forHTTPHeaderField: "Range")
         let task = session.downloadTask(with: request)
         task.taskDescription = key
         tasks[key] = task
