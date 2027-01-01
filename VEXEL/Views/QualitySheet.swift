@@ -61,7 +61,7 @@ struct QualitySheet: View {
         let chrome: CGFloat = 54      // header
             + 16                      // list top + bottom padding
             + 72                      // cancel button and its padding
-            + 26                      // drag indicator and breathing room
+            + 4                       // a hair of slack so no row is clipped
         return min(rowsHeight + chrome, 640)
     }
 
