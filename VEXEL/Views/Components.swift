@@ -216,10 +216,10 @@ struct VideoCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ZStack(alignment: .bottomTrailing) {
-                RemoteImage(url: item.thumbURL, radius: 12)
-                    .aspectRatio(16 / 9, contentMode: .fill)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
+                Color.clear
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay { RemoteImage(url: item.thumbURL, radius: 12) }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                 if let d = item.duration, d > 0 {
                     Text(durationText(d))

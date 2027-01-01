@@ -240,6 +240,7 @@ struct NXPlayer: View {
                 Color.clear.contentShape(Rectangle()).onTapGesture(count: 2) { jump(10) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .zIndex(0)
 
             if let r = ripple {
                 HStack {
@@ -261,7 +262,10 @@ struct NXPlayer: View {
             }
 
             if controlsVisible, host.failed == nil {
-                chrome.transition(.opacity)
+                chrome
+                    .transition(.opacity)
+                    .zIndex(3)
+                    .allowsHitTesting(true)
             }
         }
         .aspectRatio(fullscreen ? nil : 16 / 9, contentMode: .fit)
@@ -324,7 +328,7 @@ struct NXPlayer: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.top, 8)
+            .padding(.top, fullscreen ? 12 : max(8, topInset + 4))
 
             Spacer(minLength: 0)
             bottomBar
@@ -341,24 +345,36 @@ struct NXPlayer: View {
         )
     }
 
+    /// A tap on the glass is a tap on the control: the hit area is the whole
+    /// 40pt circle, and a gesture (not a Button) so nothing in the player's
+    /// gesture layers can swallow it.
+    private func controlButton(_ icon: String, size: CGFloat = 22,
+                               rotation: Double = 0,
+                               action: @escaping () -> Void) -> some View {
+        NXIcon(name: icon, size: size, color: .white)
+            .rotationEffect(.degrees(rotation))
+            .frame(width: 40, height: 40)
+            .nxGlassShape(Circle(), interactive: true)
+            .contentShape(Circle())
+            .onTapGesture { action() }
+    }
+
+    /// status bar height on the device, so the top row never sits under it
+    private var topInset: CGFloat {
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
+            .windows.first?.safeAreaInsets.top ?? 0
+    }
+
     private var bottomBar: some View {
         VStack(spacing: 6) {
             scrubber
             HStack(spacing: 12) {
-                Button { host.toggle(); scheduleHide() } label: {
-                    NXIcon(name: host.isPlaying ? "pause" : "play", size: 22, color: .white)
-                        .frame(width: 40, height: 40)
-                        .nxGlassShape(Circle(), interactive: true)
+                controlButton(host.isPlaying ? "pause" : "play") {
+                    host.toggle(); scheduleHide()
                 }
-                .buttonStyle(Pressable(scale: 0.94))
 
                 if let next = onNext {
-                    Button { next() } label: {
-                        NXIcon(name: "next", size: 22, color: .white)
-                            .frame(width: 40, height: 40)
-                            .nxGlassShape(Circle(), interactive: true)
-                    }
-                    .buttonStyle(Pressable(scale: 0.94))
+                    controlButton("next") { next() }
                 }
 
                 Text("\(timeText(displayProgress * totalDuration)) / \(timeText(totalDuration))")
@@ -370,13 +386,9 @@ struct NXPlayer: View {
 
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
-                Button { withAnimation(.easeOut(duration: 0.22)) { fullscreen.toggle() } } label: {
-                    NXIcon(name: "full", size: 20, color: .white)
-                        .rotationEffect(.degrees(fullscreen ? 180 : 0))
-                        .frame(width: 40, height: 40)
-                        .nxGlassShape(Circle(), interactive: true)
+                controlButton("full", size: 20, rotation: fullscreen ? 180 : 0) {
+                    withAnimation(.easeOut(duration: 0.22)) { fullscreen.toggle() }
                 }
-                .buttonStyle(Pressable(scale: 0.94))
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)

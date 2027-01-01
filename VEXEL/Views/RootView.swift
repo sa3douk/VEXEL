@@ -113,6 +113,9 @@ struct RootView: View {
         }
         .environment(\.layoutDirection, loc.layout)
         .onAppear(perform: applyLaunchArguments)
+        // tapping a tab takes the highlight back from a pushed screen, so the
+        // selection pill always follows the tab the user picked
+        .onChange(of: tab) { _ in withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { parentOverride = nil } }
         .onChange(of: homePath.count) { if $0 == 0 { parentOverride = nil } }
         .onChange(of: subsPath.count) { if $0 == 0 { parentOverride = nil } }
         .onChange(of: searchPath.count) { if $0 == 0 { parentOverride = nil } }
@@ -151,6 +154,7 @@ struct RootView: View {
 struct NXDock: View {
     @Binding var selection: NXTab
     var highlight: NXTab
+    @Namespace private var pillNS
 
     var body: some View {
         dockRow
@@ -183,6 +187,7 @@ struct NXDock: View {
                                 .frame(height: 56)
                                 .nxGlassShape(Capsule(style: .continuous),
                                               tint: Color.black.opacity(0.22), interactive: true)
+                                .matchedGeometryEffect(id: "tabPill", in: pillNS)
                         }
                     }
                 }
