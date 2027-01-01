@@ -49,8 +49,20 @@ struct QualitySheet: View {
         }
         .background(AmbientBackground())
         .environment(\.layoutDirection, loc.layout)
-        .presentationDetents([.height(548), .large])
+        .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.visible)
+    }
+
+    /// The sheet is only as tall as its content: header, one row per quality
+    /// and the Cancel button, so no empty gap ever opens below the last row.
+    private var sheetHeight: CGFloat {
+        let rows = CGFloat(max(1, options.count))
+        let rowsHeight = rows * 54 + (rows - 1) * 2
+        let chrome: CGFloat = 54      // header
+            + 16                      // list top + bottom padding
+            + 72                      // cancel button and its padding
+            + 26                      // drag indicator and breathing room
+        return min(rowsHeight + chrome, 640)
     }
 
     private var header: some View {
