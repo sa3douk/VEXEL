@@ -19,7 +19,7 @@ struct PlaylistView: View {
                              stats: Loc.shared.videoCount(p.videos.count), count: p.videos.count,
                              a: videoThumb(p.videos.first?.id ?? ""), b: nil)
                         actions(first: p.videos.first?.id)
-                        SecHead(title: TR("بيبدأ من الفيديو 1"), small: true, link: TR("تعديل"))
+                        SecHead(title: TR("الفيديوهات"), small: true)
                         LazyVStack(spacing: 0) {
                             ForEach(Array(p.videos.enumerated()), id: \.element.id) { i, v in
                                 NavigationLink(value: Route.watch(v.id)) {
@@ -36,7 +36,7 @@ struct PlaylistView: View {
                              stats: TR("12 فيديو · 4 س 12 د · محدّثة اليوم"), count: 12,
                              a: Demo.videos[0].thumbURL, b: nil)
                         actions(first: Demo.videos[0].videoID)
-                        SecHead(title: TR("بيبدأ من الفيديو 4"), small: true, link: TR("تعديل"))
+                        SecHead(title: TR("الفيديوهات"), small: true)
                         LazyVStack(spacing: 0) {
                             ForEach(Array(demoVideos.enumerated()), id: \.element.id) { i, v in
                                 NavigationLink(value: Route.watch(v.videoID ?? "")) {
@@ -160,7 +160,10 @@ struct PlaylistView: View {
     }
 
     private var deleteRow: some View {
-        NXButton(title: TR("امسح القائمة"), wide: true) { store.deletePlaylist(playlistID) }
+        NXButton(title: TR("امسح القائمة"), wide: true) {
+            store.deletePlaylist(playlistID)
+            dismiss()
+        }
             .padding(.horizontal, NX.hpad)
             .padding(.top, 18)
     }
