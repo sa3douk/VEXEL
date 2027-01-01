@@ -37,6 +37,7 @@ struct RootView: View {
     @State private var showSettings = false
     @State private var miniDismissed = false
     @State private var showDownloads = false
+    @State private var homeReset = 0
 
     /// reference layout: a mini player floats above the dock while a video is open
     private var miniItem: PipedVideoItem? {
@@ -59,7 +60,7 @@ struct RootView: View {
                 switch tab {
                 case .home:
                     NavigationStack(path: $homePath) {
-                        HomeView(onSearch: { tab = .explore }, onSettings: { showSettings = true })
+                        HomeView(onSearch: { tab = .explore }, onSettings: { showSettings = true }, reset: homeReset)
                             .nxDestinations($parentOverride)
                             .toolbar(.hidden, for: .navigationBar)
                             .rootHeaderInset()
@@ -98,7 +99,14 @@ struct RootView: View {
                     MiniPlayer(item: mini, onClose: { miniDismissed = true })
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                NXDock(selection: $tab, highlight: parentOverride ?? tab)
+                NXDock(selection: $tab, highlight: parentOverride ?? tab) { picked in
+                    // tapping the tab you are already on goes back to its root
+                    if picked == .home {
+                        homePath = NavigationPath()
+                        parentOverride = nil
+                        homeReset += 1
+                    }
+                }
             }
         }
         .sheet(isPresented: $showDownloads) {
@@ -154,6 +162,7 @@ struct RootView: View {
 struct NXDock: View {
     @Binding var selection: NXTab
     var highlight: NXTab
+    var onReselect: (NXTab) -> Void = { _ in }
     @Namespace private var pillNS
 
     var body: some View {
@@ -166,6 +175,7 @@ struct NXDock: View {
                 let on = (t == highlight)
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    if t == selection { onReselect(t) }
                     withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { selection = t }
                 } label: {
                     VStack(spacing: 3) {

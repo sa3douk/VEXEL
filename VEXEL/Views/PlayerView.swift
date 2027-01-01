@@ -224,11 +224,13 @@ struct NXPlayer: View {
     @Binding var fullscreen: Bool
     var onNext: (() -> Void)? = nil
     var onRetry: (() -> Void)? = nil
+    var loadingStream: Bool = false
 
     @State private var controlsVisible = true
     @State private var hideWork: DispatchWorkItem?
     @State private var dragFraction: Double? = nil
     @State private var ripple: (side: Int, id: Int)? = nil
+    @State private var wantsPlayback = false
 
     private var displayProgress: Double { dragFraction ?? host.progress }
     private var totalDuration: Double { host.duration > 0 ? host.duration : durationHint }
@@ -291,20 +293,35 @@ struct NXPlayer: View {
             scheduleHide()
         }
         .onChange(of: url) { newValue in
-            if let u = newValue { host.load(u, autoplay: autoplay) }
+            guard let u = newValue else { return }
+            let shouldPlay = autoplay || wantsPlayback
+            host.load(u, autoplay: shouldPlay)
+            if shouldPlay { wantsPlayback = false }
         }
     }
 
     // MARK: pieces
 
+    /// While nothing is resolved this is a loading state; a tap on it asks for
+    /// the stream again, and the play is queued so one tap is always enough.
     private var playBadge: some View {
-        Button { } label: {
-            NXIcon(name: "play", size: 26, color: .white)
-                .frame(width: 60, height: 60)
-                .nxGlassCapsule(interactive: true)
+        Button {
+            wantsPlayback = true
+            onRetry?()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(Color.black.opacity(0.35))
+                    .frame(width: 60, height: 60)
+                if loadingStream {
+                    ProgressView().tint(.white).scaleEffect(1.1)
+                } else {
+                    NXIcon(name: "play", size: 26, color: .white)
+                }
+            }
+            .frame(width: 60, height: 60)
         }
         .buttonStyle(Pressable(scale: 0.94))
-        .allowsHitTesting(false)
     }
 
     private func skipPill(_ side: Int) -> some View {

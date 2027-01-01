@@ -113,7 +113,8 @@ struct WatchView: View {
                      autoplay: store.settings.autoplay,
                      fullscreen: $fullscreen,
                      onNext: playNext,
-                     onRetry: { Task { await load() } })
+                     onRetry: { Task { await load() } },
+                     loadingStream: loading || stream == nil)
             HStack {
                 Button { dismiss() } label: {
                     NXIcon(name: "back", size: 21, color: .white)

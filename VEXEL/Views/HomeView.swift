@@ -15,6 +15,7 @@ struct HomeView: View {
 
     var onSearch: (() -> Void)? = nil
     var onSettings: (() -> Void)? = nil
+    var reset: Int = 0
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var loc = Loc.shared
     @State private var items: [PipedVideoItem] = []
@@ -30,6 +31,8 @@ struct HomeView: View {
         VStack(spacing: 0) {
             NXTopBar(style: .home, onSearch: onSearch, onSettings: onSettings)
             ScrollView {
+                // a new identity scrolls the feed back to the top when the user
+                // taps Home while already on Home
                 LazyVStack(spacing: 0) {
                     chipRow
                     if !store.history.isEmpty && activeChip == 0 && !loading {
@@ -39,6 +42,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, NX.bottomPad)
             }
+            .id(reset)
             .scrollIndicators(.hidden)
             .refreshable { await load(force: true) }
         }

@@ -341,16 +341,33 @@ struct StreamQuality: Hashable {
 }
 
 enum StreamResolver {
+    /// One resolved url per video, so reopening a video never resolves twice.
+    private static var cache: [String: ResolvedStream] = [:]
+    private static let cacheQueue = DispatchQueue(label: "vexel.stream.cache")
+
+    static func cached(_ videoID: String) -> ResolvedStream? {
+        cacheQueue.sync { cache[videoID] }
+    }
+
+    private static func remember(_ videoID: String, _ stream: ResolvedStream) {
+        cacheQueue.sync { cache[videoID] = stream }
+    }
+
     /// Picks what AVPlayer plays best: YouTube's adaptive HLS first, then a
     /// single muxed file, then the public instances.
     static func resolve(_ info: PipedStreamInfo, videoID: String) async -> ResolvedStream? {
+        if let hit = cached(videoID) { return hit }
         if let hls = info.hls, let u = URL(string: hls) {
-            return ResolvedStream(url: u, source: TR("يوتيوب مباشر"), isHLS: true,
-                                  qualities: qualities(from: info))
+            let s = ResolvedStream(url: u, source: TR("يوتيوب مباشر"), isHLS: true,
+                                   qualities: qualities(from: info))
+            remember(videoID, s)
+            return s
         }
         if let best = bestMuxed(info), let s = best.url, let u = URL(string: s) {
-            return ResolvedStream(url: u, source: TR("يوتيوب مباشر"), isHLS: false,
-                                  qualities: qualities(from: info))
+            let stream = ResolvedStream(url: u, source: TR("يوتيوب مباشر"), isHLS: false,
+                                        qualities: qualities(from: info))
+            remember(videoID, stream)
+            return stream
         }
         if let info2 = try? await PipedClient.shared.stream(videoID) {
             if let best = bestMuxed(info2), let s = best.url, let u = URL(string: s) {
@@ -361,7 +378,9 @@ enum StreamResolver {
             }
         }
         if let u = await InvidiousClient.streamURL(videoID: videoID) {
-            return ResolvedStream(url: u, source: "Invidious", isHLS: u.absoluteString.contains(".m3u8"))
+            let s = ResolvedStream(url: u, source: "Invidious", isHLS: u.absoluteString.contains(".m3u8"))
+            remember(videoID, s)
+            return s
         }
         return nil
     }
