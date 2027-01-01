@@ -113,6 +113,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee sim-build.log | tail -n 60
 
+      - name: Compiler errors
+        if: always()
+        run: |
+          if [ -f sim-build.log ]; then
+            echo "----- error: lines -----"
+            grep -n "error:" sim-build.log | head -60 || echo "none"
+          fi
+
       - name: Install and capture every screen
         env:
           SCREENS: ${{ github.event.inputs.screens }}

@@ -392,12 +392,12 @@ extension DownloadManager: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
         guard let key = downloadTask.taskDescription else { return }
+        let isAudio = key.hasSuffix("|audio")
+        let id = key.replacingOccurrences(of: "|audio", with: "")
         if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             fail(id, TR("السيرفر رفض التنزيل (\(http.statusCode))"))
             return
         }
-        let isAudio = key.hasSuffix("|audio")
-        let id = key.replacingOccurrences(of: "|audio", with: "")
         let temp = tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))
         do {
             try FileManager.default.moveItem(at: location, to: temp)
