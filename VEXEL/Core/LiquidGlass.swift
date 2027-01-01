@@ -135,7 +135,7 @@ extension View {
             self.background {
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(Color(hex: 0x14161C).opacity(0.50)))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.20), lineWidth: 1))
+                    .overlay(shape.stroke(Color.white.opacity(0.20), lineWidth: 1))
             }
         }
     }
