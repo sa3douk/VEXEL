@@ -165,28 +165,31 @@ struct NXDock: View {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = t }
                 } label: {
                     VStack(spacing: 3) {
-                        NXIcon(name: t.icon, size: 24, color: on ? NX.text : NX.text.opacity(0.62))
+                        NXIcon(name: t.icon, size: 24, color: on ? NX.accent : NX.text.opacity(0.62))
                         Text(t.title)
                             .font(NX.ar(10, on ? .semibold : .medium))
-                            .foregroundStyle(on ? NX.text : NX.text.opacity(0.62))
+                            .foregroundStyle(on ? NX.accent : NX.text.opacity(0.62))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 54)
+                    .frame(height: 56)
+                    // the selection fills its whole tab slot: a full capsule the
+                    // height of the slot, glass a touch deeper than the bar
                     .background {
                         if on {
                             Color.clear
-                                .frame(width: 86, height: 54)
-                                .nxGlassShape(RoundedRectangle(cornerRadius: 22, style: .continuous),
-                                              tint: Color.white.opacity(0.16), interactive: true)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 56)
+                                .nxGlassShape(Capsule(style: .continuous),
+                                              tint: Color.black.opacity(0.22), interactive: true)
                         }
                     }
                 }
                 .buttonStyle(Pressable(scale: 0.94))
             }
         }
-        .padding(6)
+        .padding(5)
         // Liquid Glass on the bar's own capsule: the effect is bound to the
         // shape, so there is no rectangle and no separate shadow behind it
         .clipShape(Capsule(style: .continuous))
