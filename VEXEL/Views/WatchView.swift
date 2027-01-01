@@ -117,11 +117,9 @@ struct WatchView: View {
                 }
                 .buttonStyle(Pressable(scale: 0.92))
                 Spacer(minLength: 0)
-                HStack(spacing: 7) {
-                    NXIcon(name: "shield", size: 12, color: NX.accent)
-                    Text(TR("بدون إعلانات"))
-                        .font(NX.ar(11, .semibold)).foregroundStyle(.white)
-                }
+                Text(TR("بدون إعلانات"))
+                    .font(NX.ar(11, .semibold))
+                    .foregroundStyle(.white)
                 .padding(.horizontal, 10).frame(height: 26)
                 .nxGlassCapsule()
             }

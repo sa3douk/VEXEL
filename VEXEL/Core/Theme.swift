@@ -103,31 +103,7 @@ enum Fonts {
 // MARK: - Ambient light behind the glass (4 radial gradients from the prototype)
 struct AmbientBackground: View {
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            ZStack {
-                NX.bg
-                blob(cx: 0.82, cy: 0.08, w: 0.42, h: 0.32, color: Color(hex: 0x78A8F0).opacity(0.30), geo: geo)
-                blob(cx: 0.12, cy: 0.22, w: 0.38, h: 0.30, color: Color(hex: 0x9678F0).opacity(0.20), geo: geo)
-                blob(cx: 0.68, cy: 0.92, w: 0.46, h: 0.34, color: Color(hex: 0x5AC8DC).opacity(0.16), geo: geo)
-                blob(cx: 0.08, cy: 0.88, w: 0.40, h: 0.30, color: Color(hex: 0xF0A0BE).opacity(0.13), geo: geo)
-            }
-            .frame(width: w, height: h)
-            .clipped()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-
-    private func blob(cx: CGFloat, cy: CGFloat, w: CGFloat, h: CGFloat, color: Color, geo: GeometryProxy) -> some View {
-        let bw = geo.size.width * w
-        let bh = geo.size.height * h
-        return Ellipse()
-            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center,
-                                 startRadius: 0, endRadius: max(bw, bh) / 2))
-            .frame(width: bw, height: bh)
-            .blur(radius: 40)
-            .position(x: geo.size.width * cx, y: geo.size.height * cy)
+        NX.bg.ignoresSafeArea().allowsHitTesting(false)
     }
 }
 

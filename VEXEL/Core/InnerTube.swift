@@ -8,6 +8,47 @@ import Foundation
 //   .ios  -> the player: returns the adaptive HLS manifest AVPlayer wants
 //   .vr   -> the home feed: returns topic shelves without a sign-in
 //   .web  -> search, watch page metadata, channels, comments
+/// Anything YouTube marks as age-restricted or adult is dropped before it can
+/// reach the interface, and remembered so it never comes back through a feed.
+enum AdultFilter {
+    private static let key = "nx.adult.blocked.v1"
+    private static let q = DispatchQueue(label: "vexel.adult")
+    private static var blocked: Set<String> = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+
+    static func isBlocked(_ id: String?) -> Bool {
+        guard let id, !id.isEmpty else { return false }
+        return q.sync { blocked.contains(id) }
+    }
+
+    static func block(_ id: String?) {
+        guard let id, !id.isEmpty else { return }
+        q.sync {
+            guard !blocked.contains(id) else { return }
+            blocked.insert(id)
+            UserDefaults.standard.set(Array(blocked), forKey: key)
+        }
+    }
+
+    /// True when the row itself carries YouTube's 18+ / age-restricted mark.
+    static func flagged(_ node: JT) -> Bool {
+        for badge in node["badges"].array {
+            let label = badge["metadataBadgeRenderer"]["label"].string
+                ?? badge["metadataBadgeRenderer"]["accessibilityData"]["label"].string
+                ?? ""
+            if label.contains("18+") { return true }
+            if label.lowercased().contains("age-restricted") { return true }
+        }
+        for overlay in node["contentImage"]["thumbnailViewModel"]["overlays"].array {
+            for badge in overlay["thumbnailBottomOverlayViewModel"]["badges"].array {
+                if let t = badge["thumbnailBadgeViewModel"]["text"].string, t.contains("18+") { return true }
+            }
+        }
+        if node["contentRating"]["ytRating"].string == "ytAgeRestricted" { return true }
+        if node["isFamilySafe"].bool == false { return true }
+        return false
+    }
+}
+
 enum YTClient {
     case web, ios, vr
 
@@ -328,6 +369,7 @@ enum InnerTube {
             throw NXError.network(message)
         }
         if let status = node["playabilityStatus"]["status"].string, status != "OK", status != "LIVE_STREAM_OFFLINE" {
+            if status == "AGE_VERIFY_REQUIRED" { AdultFilter.block(body["videoId"] as? String) }
             let reason = node["playabilityStatus"]["reason"].string
             throw NXError.network(reason ?? TR("الفيديو ده مش متاح"))
         }
@@ -567,7 +609,11 @@ enum InnerTube {
             for item in n.array { walk(item) }
         }
         walk(node)
-        return out
+        return out.filter { item in
+            if item.isChannel { return true }
+            if item.adult == true { return false }
+            return !AdultFilter.isBlocked(item.videoID)
+        }
     }
 
     static func video(_ r: JT) -> PipedVideoItem? {
@@ -595,6 +641,7 @@ enum InnerTube {
         if item.uploaderAvatar == nil, let avatar = r["channelThumbnail"].thumbURL {
             item.uploaderAvatar = avatar
         }
+        if AdultFilter.flagged(r) { item.adult = true }
         let badges = r["badges"].array
         if !badges.isEmpty {
             item.isLive = badges.contains { ($0["metadataBadgeRenderer"]["style"].string ?? "").contains("LIVE") }
@@ -647,6 +694,7 @@ enum InnerTube {
         if let cid = meta["image"]["decoratedAvatarViewModel"]["rendererContext"]["commandContext"]["onTap"]["innertubeCommand"]["browseEndpoint"]["browseId"].string {
             item.uploaderUrl = "/channel/\(cid)"
         }
+        if AdultFilter.flagged(r) { item.adult = true }
         if let avatar = meta["image"]["decoratedAvatarViewModel"]["avatar"]["avatarViewModel"]["image"]["sources"].array.first?["url"].string {
             item.uploaderAvatar = avatar.fixedURL
         }

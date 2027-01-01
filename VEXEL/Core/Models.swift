@@ -24,6 +24,7 @@ struct PipedVideoItem: Codable, Identifiable, Hashable {
     var verified: Bool?
     var progress: Double?          // demo only: watch progress bar
     var isLive: Bool?              // reference layout: red "Live" badge
+    var adult: Bool?               // age-restricted or adult: never shown
 
     var id: String { (videoID ?? channelID ?? url) ?? UUID().uuidString }
 

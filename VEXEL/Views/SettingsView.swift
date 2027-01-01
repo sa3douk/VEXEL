@@ -17,7 +17,6 @@ struct SettingsView: View {
                     downloadsCard
                     languageCard
                     accentCard
-                    aboutCard
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
@@ -55,7 +54,7 @@ struct SettingsView: View {
     // MARK: language
 
     private var languageCard: some View {
-        card(icon: "lang", title: TR("اللغة"), subtitle: TR("الواجهة والاتجاه بيتغيّروا فورًا")) {
+        card(title: TR("اللغة")) {
             Menu {
                 ForEach(AppLang.allCases) { lang in
                     Button {
@@ -118,7 +117,7 @@ struct SettingsView: View {
     // MARK: accent
 
     private var accentCard: some View {
-        card(icon: "palette", title: TR("لون التطبيق"), subtitle: TR("بيتغيّر في كل حاجة على طول")) {
+        card(title: TR("لون التطبيق")) {
             HStack(spacing: 10) {
                 ForEach(NXTheme.palette) { choice in
                     Button {
@@ -146,28 +145,6 @@ struct SettingsView: View {
                 Spacer(minLength: 0)
             }
         }
-    }
-
-    // MARK: about
-
-    private var aboutCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                VexelMark(height: 20)
-                Text(TR("عن التطبيق"))
-                    .font(NX.ar(14.5, .bold))
-                    .foregroundStyle(NX.text)
-                Spacer(minLength: 0)
-            }
-            Text(TR("VEXEL مشغّل يوتيوب خفيف وسريع، من غير إعلانات ومن غير تسجيل دخول. بتتفرج على اللي بتحبه، وكل حاجة بتفضل على جهازك — مفيش حساب ولا بيانات بتروح لأي حد."))
-                .font(NX.ar(13))
-                .lineSpacing(6)
-                .foregroundStyle(NX.text2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(cardSurface)
     }
 
     // MARK: github
@@ -221,17 +198,10 @@ struct SettingsView: View {
             )
     }
 
-    private func card<Content: View>(icon: String, title: String, subtitle: String,
+    private func card<Content: View>(title: String,
                                      @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                NXIcon(name: icon, size: 16, color: NX.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(NX.ar(14, .semibold)).foregroundStyle(NX.text)
-                    Text(subtitle).font(NX.ar(11.5)).foregroundStyle(NX.text3)
-                }
-                Spacer(minLength: 0)
-            }
+            Text(title).font(NX.ar(14, .semibold)).foregroundStyle(NX.text)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
