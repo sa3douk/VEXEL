@@ -37,20 +37,28 @@ enum Fmt {
 
     static func bytes(_ b: Int64) -> String {
         guard b > 0 else { return "—" }
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useMB, .useGB]
-        f.locale = locale
-        return f.string(fromByteCount: b)
+        let gb = Double(b) / 1_073_741_824.0
+        if gb >= 1 { return decimal(gb) + (isArabic ? " غ.ب." : " GB") }
+        let mb = Double(b) / 1_048_576.0
+        return decimal(mb) + (isArabic ? " م.ب." : " MB")
     }
 
     static func speed(_ bytesPerSecond: Double) -> String {
         guard bytesPerSecond > 0 else { return "" }
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useKB, .useMB]
-        f.locale = locale
-        return f.string(fromByteCount: Int64(bytesPerSecond)) + (isArabic ? "/ث" : "/s")
+        let mb = bytesPerSecond / 1_048_576.0
+        if mb >= 1 { return decimal(mb) + (isArabic ? " م.ب./ث" : " MB/s") }
+        let kb = bytesPerSecond / 1024.0
+        return decimal(kb) + (isArabic ? " ك.ب./ث" : " KB/s")
+    }
+
+    /// one decimal place, digits in the interface's own numeral system
+    static func decimal(_ v: Double) -> String {
+        let rounded = (v * 10).rounded() / 10
+        let whole = Int(rounded)
+        let tenth = Int(((rounded - Double(whole)) * 10).rounded())
+        var out = plain(whole)
+        if tenth > 0 { out += (isArabic ? "\u{066B}" : ".") + plain(tenth) }
+        return out
     }
 
     static func percent(_ p: Double) -> String {

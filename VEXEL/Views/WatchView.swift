@@ -225,9 +225,10 @@ struct WatchView: View {
                                 subscribers: i.uploaderSubscriberCount)
             } label: {
                 Text(store.isSubscribed(i.channelID) ? TR("مشترك") : TR("اشترك"))
-                    .font(NX.ar(12.5, .semibold))
+                    .font(NX.ar(14.5, .semibold))
+                    .lineLimit(1)
                     .foregroundStyle(store.isSubscribed(i.channelID) ? NX.text2 : NX.ink)
-                    .padding(.horizontal, 14).frame(height: 32)
+                    .padding(.horizontal, 16).frame(height: 36)
                     .nxGlassCapsule(tint: store.isSubscribed(i.channelID) ? nil : NX.accent.opacity(0.75), interactive: true)
             }
             .buttonStyle(Pressable(scale: 0.96))
