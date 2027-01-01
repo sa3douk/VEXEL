@@ -85,7 +85,9 @@ final class DownloadManager: NSObject, ObservableObject {
         return dir
     }
 
-    private var tempFolder: URL {
+    /// Also used by the exporter, so a crash mid-mux leaves nothing behind:
+    /// the whole folder is wiped on the next launch.
+    static var tempFolder: URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vexel-dl", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -499,7 +501,7 @@ extension DownloadManager {
 
     private static func export(_ composition: AVMutableComposition,
                                preset: String) async throws -> URL {
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        let out = tempFolder.appendingPathComponent(UUID().uuidString + ".mp4")
         guard let export = AVAssetExportSession(asset: composition, presetName: preset) else {
             throw NSError(domain: "VEXEL", code: 2, userInfo: [NSLocalizedDescriptionKey: "no exporter"])
         }
