@@ -1,0 +1,40 @@
+# Fallback: if the checked-in .xcodeproj ever gets in the way, regenerate it with XcodeGen.
+#   brew install xcodegen && xcodegen generate
+name: VEXEL
+options:
+  bundleIdPrefix: com.sa3douk
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: ar
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  VEXEL:
+    type: application
+    platform: iOS
+    sources:
+      - path: VEXEL
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sa3douk.vexel
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_CFBundleDisplayName: VEXEL
+        INFOPLIST_KEY_UIBackgroundModes: audio
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: VEXEL/Info.plist
+      properties:
+        CFBundleDisplayName: VEXEL
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark

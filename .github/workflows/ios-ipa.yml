@@ -1,0 +1,160 @@
+name: VEXEL iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "Space separated screens (empty = all)"
+        required: false
+        default: ""
+  push:
+    branches: [ main ]
+
+jobs:
+  ipa:
+    name: Unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Xcode 26 (iOS 26 SDK, Liquid Glass)
+        run: |
+          if [ -d /Applications/Xcode_26.3.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          elif [ -d /Applications/Xcode_26.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.0.app
+          fi
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Build (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project VEXEL.xcodeproj \
+            -scheme VEXEL \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log | tail -n 80
+
+      - name: Package into .ipa
+        run: |
+          APP="build/Build/Products/Release-iphoneos/VEXEL.app"
+          test -d "$APP" || { echo "app not found"; exit 1; }
+          rm -rf Payload VEXEL-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry VEXEL-unsigned.ipa Payload
+          ls -lh VEXEL-unsigned.ipa
+          unzip -l VEXEL-unsigned.ipa | head -n 12
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEXEL-unsigned-ipa
+          path: VEXEL-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+  screenshots:
+    name: Simulator screenshots
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Xcode 26 (iOS 26 SDK, Liquid Glass)
+        run: |
+          if [ -d /Applications/Xcode_26.3.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          elif [ -d /Applications/Xcode_26.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.0.app
+          fi
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Pick an iPhone simulator on iOS 26
+        id: sim
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone" | head -20
+          UDID=$(xcrun simctl list devices available --json \
+            | jq -r '.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("iPhone")) | .udid' \
+            | head -1)
+          if [ -z "$UDID" ]; then
+            UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')
+          fi
+          test -n "$UDID" || { echo "no simulator found"; exit 1; }
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "Simulator: $UDID"
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project VEXEL.xcodeproj \
+            -scheme VEXEL \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee sim-build.log | tail -n 60
+
+      - name: Install and capture every screen
+        env:
+          SCREENS: ${{ github.event.inputs.screens }}
+        run: |
+          set -e
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP="build-sim/Build/Products/Debug-iphonesimulator/VEXEL.app"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          for lang in ar en; do
+            mkdir -p "shots/$lang"
+            for screen in ${SCREENS:-home subs search watch:demo01 channel:UCphys playlist}; do
+              xcrun simctl terminate "$UDID" com.sa3douk.vexel 2>/dev/null || true
+              xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
+              sleep 3
+              case "$screen" in
+                watch:*)   name=watch ;;
+                channel:*) name=channel ;;
+                subs)      name=subscriptions ;;
+                settings*) name="$screen" ;;
+                *)         name="$screen" ;;
+              esac
+              xcrun simctl io "$UDID" screenshot "shots/$lang/$name.png"
+              echo "captured $lang/$name"
+            done
+          done
+          ls -la shots/ar shots/en
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEXEL-screenshots
+          path: shots
+          if-no-files-found: warn
+
+      - name: Upload simulator build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-build-log
+          path: sim-build.log
+          if-no-files-found: ignore

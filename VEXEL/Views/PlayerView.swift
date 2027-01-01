@@ -1,0 +1,516 @@
+import SwiftUI
+import AVFoundation
+import AVKit
+import UIKit
+
+// MARK: - Playback host
+//
+// One object owns the AVPlayer so the picture can move between the inline view
+// and the full-screen one without the video restarting.
+final class PlayerHost: ObservableObject {
+    let player = AVPlayer()
+
+    @Published var isPlaying = false
+    @Published var progress: Double = 0
+    @Published var duration: Double = 0
+    @Published var buffering = false
+    @Published var failed: String?
+    @Published var speed: Double = 1
+    @Published var qualityCap: Int?          // bits per second handed to AVPlayer
+    @Published var qualityLabel: String?
+
+    var onEnded: (() -> Void)?
+    var onProgress: ((Double) -> Void)?
+
+    private var timeObserver: Any?
+    private var endObserver: NSObjectProtocol?
+    private var statusObservation: NSKeyValueObservation?
+    private var timeControlObservation: NSKeyValueObservation?
+    private var loadedURL: URL?
+
+    init() {
+        player.actionAtItemEnd = .pause
+        player.automaticallyWaitsToMinimizeStalling = true
+    }
+
+    func load(_ url: URL, autoplay: Bool) {
+        guard loadedURL != url else { return }
+        loadedURL = url
+        activateSession()
+        let item = AVPlayerItem(url: url)
+        player.replaceCurrentItem(with: item)
+        failed = nil
+        progress = 0
+        duration = 0
+        attachObservers(item)
+        if autoplay { play() }
+    }
+
+    func attachObservers(_ item: AVPlayerItem) {
+        detachObservers()
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main
+        ) { [weak self] time in
+            guard let self = self else { return }
+            let total = self.player.currentItem?.duration.seconds ?? 0
+            if total.isFinite, total > 0 {
+                self.duration = total
+                let value = time.seconds / total
+                if !value.isNaN { self.progress = min(1, max(0, value)) }
+                self.onProgress?(self.progress)
+            }
+        }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+        ) { [weak self] _ in
+            self?.isPlaying = false
+            self?.progress = 1
+            self?.onEnded?()
+        }
+        statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            DispatchQueue.main.async {
+                switch item.status {
+                case .failed:
+                    self?.failed = item.error?.localizedDescription ?? TR("مش قادر أشغّل الفيديو")
+                    self?.buffering = false
+                case .readyToPlay:
+                    self?.failed = nil
+                    let seconds = item.duration.seconds
+                    if seconds.isFinite, seconds > 0 { self?.duration = seconds }
+                default:
+                    break
+                }
+            }
+        }
+        timeControlObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+            DispatchQueue.main.async {
+                self?.buffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                self?.isPlaying = player.timeControlStatus == .playing
+            }
+        }
+    }
+
+    private func detachObservers() {
+        if let t = timeObserver { player.removeTimeObserver(t) }
+        timeObserver = nil
+        if let e = endObserver { NotificationCenter.default.removeObserver(e) }
+        endObserver = nil
+        statusObservation?.invalidate()
+        statusObservation = nil
+        timeControlObservation?.invalidate()
+        timeControlObservation = nil
+    }
+
+    private func activateSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .moviePlayback)
+            try session.setActive(true)
+        } catch { }
+    }
+
+    func play() {
+        if player.currentItem == nil { return }
+        player.play()
+        player.rate = Float(speed)
+        isPlaying = true
+    }
+
+    func pause() {
+        player.pause()
+        isPlaying = false
+    }
+
+    func toggle() { isPlaying ? pause() : play() }
+
+    func skip(_ delta: Double) {
+        let target = player.currentTime().seconds + delta
+        seek(to: max(0, min(target, duration > 0 ? duration : target)))
+    }
+
+    func seek(to seconds: Double) {
+        guard seconds.isFinite else { return }
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
+                    toleranceBefore: .zero, toleranceAfter: .zero)
+        if duration > 0 { progress = min(1, max(0, seconds / duration)) }
+    }
+
+    func seek(fraction: Double) {
+        guard duration > 0 else { return }
+        seek(to: fraction * duration)
+    }
+
+    func setSpeed(_ value: Double) {
+        speed = value
+        if isPlaying { player.rate = Float(value) }
+    }
+
+    func setQuality(_ quality: StreamQuality?) {
+        qualityCap = quality?.bitrate
+        qualityLabel = quality?.label
+        if let cap = quality?.bitrate, cap > 0 {
+            player.currentItem?.preferredPeakBitRate = Double(cap)
+        } else {
+            player.currentItem?.preferredPeakBitRate = 0
+        }
+    }
+
+    func stop() {
+        player.pause()
+        detachObservers()
+        player.replaceCurrentItem(with: nil)
+        loadedURL = nil
+        isPlaying = false
+    }
+
+    func currentTime() -> Double { player.currentTime().seconds }
+}
+
+// MARK: - The picture
+struct PlayerLayerView: UIViewRepresentable {
+    let host: PlayerHost
+
+    func makeUIView(context: Context) -> PlayerUIView {
+        let v = PlayerUIView()
+        v.attach(host.player)
+        return v
+    }
+
+    func updateUIView(_ uiView: PlayerUIView, context: Context) {
+        uiView.attach(host.player)
+    }
+}
+
+final class PlayerUIView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+
+    func attach(_ player: AVPlayer) {
+        if playerLayer.player !== player { playerLayer.player = player }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        playerLayer.videoGravity = .resizeAspect
+        backgroundColor = .black
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
+
+// MARK: - Player chrome
+struct NXPlayer: View {
+    @ObservedObject var host: PlayerHost
+    var url: URL?
+    var poster: URL?
+    var source: String?
+    var durationHint: Double = 0
+    var qualities: [StreamQuality] = []
+    var autoplay: Bool = true
+    @Binding var fullscreen: Bool
+    var onNext: (() -> Void)? = nil
+    var onRetry: (() -> Void)? = nil
+
+    @State private var controlsVisible = true
+    @State private var hideWork: DispatchWorkItem?
+    @State private var dragFraction: Double? = nil
+    @State private var ripple: (side: Int, id: Int)? = nil
+
+    private var displayProgress: Double { dragFraction ?? host.progress }
+    private var totalDuration: Double { host.duration > 0 ? host.duration : durationHint }
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if url != nil {
+                PlayerLayerView(host: host)
+            } else {
+                RemoteImage(url: poster, radius: 0)
+                    .opacity(0.95)
+            }
+
+            if url == nil {
+                playBadge
+            }
+
+            // tap targets: centre = controls, sides = 10s
+            HStack(spacing: 0) {
+                Color.clear.contentShape(Rectangle()).onTapGesture(count: 2) { jump(-10) }
+                Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }
+                Color.clear.contentShape(Rectangle()).onTapGesture(count: 2) { jump(10) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            if let r = ripple {
+                HStack {
+                    if r.side < 0 { skipPill(r.side) }
+                    Spacer()
+                    if r.side > 0 { skipPill(r.side) }
+                }
+                .padding(.horizontal, 26)
+                .allowsHitTesting(false)
+                .id(r.id)
+            }
+
+            if host.buffering {
+                ProgressView().tint(.white).scaleEffect(1.2)
+            }
+
+            if let message = host.failed {
+                errorState(message)
+            }
+
+            if controlsVisible, host.failed == nil {
+                chrome.transition(.opacity)
+            }
+        }
+        .aspectRatio(fullscreen ? nil : 16 / 9, contentMode: .fit)
+        .frame(maxWidth: fullscreen ? .infinity : nil, maxHeight: fullscreen ? .infinity : nil)
+        .background(Color.black)
+        .ignoresSafeArea(fullscreen ? .all : [])
+        .statusBar(hidden: fullscreen)
+        .onAppear {
+            if let u = url { host.load(u, autoplay: autoplay) }
+            scheduleHide()
+        }
+        .onChange(of: url) { newValue in
+            if let u = newValue { host.load(u, autoplay: autoplay) }
+        }
+    }
+
+    // MARK: pieces
+
+    private var playBadge: some View {
+        Button { } label: {
+            NXIcon(name: "play", size: 28, color: .white)
+                .frame(width: 64, height: 64)
+                .nxGlassCapsule(interactive: true)
+        }
+        .buttonStyle(Pressable(scale: 0.94))
+        .allowsHitTesting(false)
+    }
+
+    private func skipPill(_ side: Int) -> some View {
+        VStack(spacing: 3) {
+            NXIcon(name: "back", size: 16, color: .white)
+                .rotationEffect(.degrees(side > 0 ? -90 : 90))
+            Text("10").font(NX.latin(9, .bold)).foregroundStyle(.white)
+        }
+        .frame(width: 54, height: 54)
+        .nxGlassCapsule()
+        .transition(.opacity)
+    }
+
+    private var chrome: some View {
+        VStack {
+            HStack(alignment: .center, spacing: 8) {
+                if fullscreen {
+                    Button { withAnimation(.easeOut(duration: 0.2)) { fullscreen = false } } label: {
+                        NXIcon(name: "back", size: 20, color: .white)
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 34, height: 34)
+                            .nxGlassCapsule(interactive: true)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+                if let s = source {
+                    HStack(spacing: 5) {
+                        Circle().fill(NX.accent).frame(width: 5, height: 5)
+                        Text(s).font(NX.ar(10.5, .semibold)).foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 9).frame(height: 24)
+                    .nxGlassCapsule()
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+
+            Spacer(minLength: 0)
+            bottomBar
+        }
+        .background(
+            LinearGradient(
+                stops: [.init(color: .black.opacity(0.55), location: 0),
+                        .init(color: .clear, location: 0.22),
+                        .init(color: .clear, location: 0.55),
+                        .init(color: .black.opacity(0.78), location: 1)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+        )
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: 6) {
+            scrubber
+            HStack(spacing: 14) {
+                Button { host.toggle(); scheduleHide() } label: {
+                    NXIcon(name: host.isPlaying ? "pause" : "play", size: 21, color: .white)
+                        .frame(width: 32, height: 32)
+                }
+                .nxGlassButton()
+
+                if let next = onNext {
+                    Button { next() } label: {
+                        NXIcon(name: "next", size: 19, color: .white).frame(width: 30, height: 30)
+                    }
+                    .nxGlassButton()
+                }
+
+                Text("\(timeText(displayProgress * totalDuration)) / \(timeText(totalDuration))")
+                    .font(NX.latin(11.5, .medium)).monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.92))
+                    .environment(\.layoutDirection, .leftToRight)
+
+                Spacer(minLength: 0)
+
+                if !qualities.isEmpty { qualityMenu }
+                speedMenu
+                Button { withAnimation(.easeOut(duration: 0.22)) { fullscreen.toggle() } } label: {
+                    NXIcon(name: "full", size: 19, color: .white)
+                        .rotationEffect(.degrees(fullscreen ? 180 : 0))
+                        .frame(width: 30, height: 30)
+                }
+                .nxGlassButton()
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
+        }
+    }
+
+    private var scrubber: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.24)).frame(height: 3.5)
+                Capsule().fill(Color.white.opacity(0.42))
+                    .frame(width: w * min(1, displayProgress + 0.02), height: 3.5)
+                Capsule().fill(NX.accent)
+                    .frame(width: w * displayProgress, height: 3.5)
+                Circle().fill(NX.accent)
+                    .frame(width: dragFraction == nil ? 9 : 14, height: dragFraction == nil ? 9 : 14)
+                    .offset(x: max(0, w * displayProgress - (dragFraction == nil ? 4.5 : 7)))
+                    .shadow(color: NX.accent.opacity(0.75), radius: 5)
+            }
+            .frame(height: geo.size.height, alignment: .center)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        dragFraction = min(1, max(0, v.location.x / w))
+                        cancelHide()
+                    }
+                    .onEnded { _ in
+                        if let f = dragFraction { host.seek(fraction: f) }
+                        dragFraction = nil
+                        scheduleHide()
+                    }
+            )
+        }
+        .frame(height: 20)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 2)
+    }
+
+    private var qualityMenu: some View {
+        Menu {
+            Button { host.setQuality(nil) } label: {
+                Label(TR("تلقائي"), systemImage: host.qualityCap == nil ? "checkmark" : "")
+            }
+            ForEach(qualities, id: \.self) { q in
+                Button { host.setQuality(q) } label: {
+                    Text(q.label)
+                }
+            }
+        } label: {
+            Text(host.qualityLabel ?? TR("تلقائي"))
+                .font(NX.ar(11, .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8).frame(height: 26)
+                .nxGlassCapsule()
+        }
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { v in
+                Button {
+                    host.setSpeed(v)
+                } label: {
+                    Text(v == 1 ? TR("عادي") : String(format: "%gx", v))
+                }
+            }
+        } label: {
+            Text(host.speed == 1 ? "1x" : String(format: "%gx", host.speed))
+                .font(NX.latin(11, .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8).frame(height: 26)
+                .nxGlassCapsule()
+        }
+    }
+
+    private func errorState(_ message: String) -> some View {
+        VStack(spacing: 10) {
+            NXIcon(name: "info", size: 24, color: NX.accent)
+            Text(TR("مش قادر أشغّل الفيديو"))
+                .font(NX.ar(14, .semibold)).foregroundStyle(.white)
+            Text(message)
+                .font(NX.ar(11.5)).foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+            if let retry = onRetry {
+                Button(action: retry) {
+                    Text(TR("جرّب تاني"))
+                        .font(NX.ar(12, .semibold))
+                        .foregroundStyle(NX.ink)
+                        .padding(.horizontal, 14).frame(height: 30)
+                        .background(Capsule().fill(NX.accent))
+                }
+                .buttonStyle(Pressable())
+            }
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.62)))
+    }
+
+    // MARK: behaviour
+
+    private func jump(_ seconds: Double) {
+        host.skip(seconds)
+        let id = Int(Date().timeIntervalSince1970 * 1000)
+        withAnimation(.easeOut(duration: 0.15)) { ripple = (seconds > 0 ? 1 : -1, id) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            withAnimation(.easeIn(duration: 0.2)) {
+                if ripple?.id == id { ripple = nil }
+            }
+        }
+        scheduleHide()
+    }
+
+    private func toggleControls() {
+        withAnimation(.easeOut(duration: 0.18)) { controlsVisible.toggle() }
+        if controlsVisible { scheduleHide() } else { cancelHide() }
+    }
+
+    private func scheduleHide() {
+        cancelHide()
+        let work = DispatchWorkItem {
+            guard host.isPlaying else { return }
+            withAnimation(.easeIn(duration: 0.25)) { controlsVisible = false }
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.2, execute: work)
+    }
+
+    private func cancelHide() {
+        hideWork?.cancel()
+        hideWork = nil
+    }
+
+    private func timeText(_ t: Double) -> String {
+        guard t.isFinite, t >= 0 else { return "0:00" }
+        let s = Int(t), h = s / 3600, m = (s % 3600) / 60, sec = s % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
+    }
+}

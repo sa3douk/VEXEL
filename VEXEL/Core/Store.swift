@@ -1,0 +1,131 @@
+import Foundation
+import SwiftUI
+
+struct NXSettings: Codable, Equatable {
+    var region: String = "EG"
+    var autoplay: Bool = true
+    var preferHD: Bool = true
+    var backgroundAudio: Bool = true
+    var customInstance: String = ""
+    var showComments: Bool = true
+}
+
+final class AppStore: ObservableObject {
+    @Published var subs: [ChannelLite] = []
+    @Published var history: [VideoLite] = []
+    @Published var saved: [VideoLite] = []
+    @Published var playlists: [LocalPlaylist] = []
+    @Published var settings = NXSettings()
+
+    private let key = "nx.store.v1"
+
+    private struct Snapshot: Codable {
+        var subs: [ChannelLite]
+        var history: [VideoLite]
+        var saved: [VideoLite]
+        var playlists: [LocalPlaylist]
+        var settings: NXSettings
+    }
+
+    var demoAvatar: String { Demo.isOn ? "asset:av01" : "" }
+
+    init() {
+        load()
+        if Demo.isOn { seedDemo() }
+    }
+
+    private func seedDemo() {
+        // reference screens show the "Subscribe" call to action, so demo starts unsubscribed
+        if subs.isEmpty && !Demo.isOn { subs = Demo.subscriptions }
+        if playlists.isEmpty { playlists = Demo.playlists }
+        if history.isEmpty {
+            history = Demo.videos.prefix(3).map { v in
+                VideoLite(id: v.videoID ?? "", title: v.displayTitle, channelName: v.uploaderName ?? "",
+                          channelID: v.channelID, duration: v.duration, viewedAt: Date(), progress: nil)
+            }
+        }
+        if saved.isEmpty {
+            saved = Demo.videos.dropFirst(4).prefix(2).map { v in
+                VideoLite(id: v.videoID ?? "", title: v.displayTitle, channelName: v.uploaderName ?? "",
+                          channelID: v.channelID, duration: v.duration, viewedAt: nil, progress: nil)
+            }
+        }
+    }
+
+    // MARK: persistence
+    func load() {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
+        subs = snap.subs
+        history = snap.history
+        saved = snap.saved
+        playlists = snap.playlists
+        settings = snap.settings
+        UserDefaults.standard.set(settings.customInstance, forKey: "nx.customInstance")
+    }
+
+    func persist() {
+        let snap = Snapshot(subs: subs, history: history, saved: saved, playlists: playlists, settings: settings)
+        if let data = try? JSONEncoder().encode(snap) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+        UserDefaults.standard.set(settings.customInstance, forKey: "nx.customInstance")
+    }
+
+    // MARK: subscriptions
+    func isSubscribed(_ channelID: String?) -> Bool {
+        guard let id = channelID else { return false }
+        return subs.contains { $0.id == id }
+    }
+
+    func toggleSub(channelID: String?, name: String?, avatar: String?, subscribers: Int? = nil) {
+        guard let id = channelID else { return }
+        if let i = subs.firstIndex(where: { $0.id == id }) {
+            subs.remove(at: i)
+        } else {
+            subs.append(ChannelLite(id: id, name: name ?? TR("قناة"), avatar: avatar, subscribers: subscribers))
+        }
+        persist()
+    }
+
+    // MARK: history / library
+    func noteWatch(id: String, title: String, channel: String, channelID: String?, duration: Int?) {
+        let item = VideoLite(id: id, title: title, channelName: channel, channelID: channelID, duration: duration, viewedAt: Date(), progress: nil)
+        history.removeAll { $0.id == id }
+        history.insert(item, at: 0)
+        if history.count > 120 { history = Array(history.prefix(120)) }
+        persist()
+    }
+
+    func isSaved(_ id: String) -> Bool { saved.contains { $0.id == id } }
+
+    func toggleSave(id: String, title: String, channel: String, channelID: String?, duration: Int?) {
+        if isSaved(id) {
+            saved.removeAll { $0.id == id }
+        } else {
+            saved.insert(VideoLite(id: id, title: title, channelName: channel, channelID: channelID, duration: duration, viewedAt: nil, progress: nil), at: 0)
+        }
+        persist()
+    }
+
+    func clearHistory() { history = []; persist() }
+
+    // MARK: playlists
+    func createPlaylist(named name: String) {
+        playlists.append(LocalPlaylist(name: name))
+        persist()
+    }
+
+    func deletePlaylist(_ id: UUID) {
+        playlists.removeAll { $0.id == id }
+        persist()
+    }
+
+    func add(_ video: VideoLite, to playlistID: UUID) {
+        guard let i = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
+        if !playlists[i].videos.contains(where: { $0.id == video.id }) {
+            playlists[i].videos.append(video)
+            persist()
+        }
+    }
+}
