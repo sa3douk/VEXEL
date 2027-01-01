@@ -126,25 +126,25 @@ final class DownloadManager: NSObject, ObservableObject {
             return m.isEmpty || m.contains("avc1")
         }
 
-        // the best video stream for each height: H.264 wins over anything else
-        var best: [Int: PipedStream] = [:]
+        // the best video stream for each height. H.264 is the only codec this
+        // device can put back together with sound, so those win; a video that
+        // offers nothing but AV1/VP9 falls back to whatever mp4 exists.
+        var h264: [Int: PipedStream] = [:]
+        var anyMp4: [Int: PipedStream] = [:]
         for s in info.videoStreams ?? [] {
             guard let u = s.url, !u.isEmpty else { continue }
+            let h = StreamResolver.heightOf(s.quality)
+            guard h > 0 else { continue }
             if s.videoOnly == false, (s.mimeType ?? "").contains("mp4a") {
-                // a muxed file: no audio pass needed
-                let h = StreamResolver.heightOf(s.quality)
-                guard h > 0 else { continue }
-                best[h] = s
+                h264[h] = s          // a muxed file: no audio pass needed
+                anyMp4[h] = s
                 continue
             }
             guard isMp4(s) else { continue }
-            let h = StreamResolver.heightOf(s.quality)
-            guard h > 0 else { continue }
-            if let cur = best[h] {
-                if isH264(cur) || !isH264(s) { continue }
-            }
-            best[h] = s
+            if anyMp4[h] == nil { anyMp4[h] = s }
+            if isH264(s) { h264[h] = s }
         }
+        let best = h264.isEmpty ? anyMp4 : h264
 
         let bestAudio = (info.audioStreams ?? [])
             .filter { ($0.url ?? "").isEmpty == false && isMp4($0) }
