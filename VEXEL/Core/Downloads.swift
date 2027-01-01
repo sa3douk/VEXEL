@@ -505,9 +505,13 @@ extension DownloadManager {
         guard let export = AVAssetExportSession(asset: composition, presetName: preset) else {
             throw NSError(domain: "VEXEL", code: 2, userInfo: [NSLocalizedDescriptionKey: "no exporter"])
         }
+        export.shouldOptimizeForNetworkUse = preset != AVAssetExportPresetPassthrough
+        if #available(iOS 18.0, *) {
+            try await export.export(to: out, as: .mp4)
+            return out
+        }
         export.outputURL = out
         export.outputFileType = .mp4
-        export.shouldOptimizeForNetworkUse = preset != AVAssetExportPresetPassthrough
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             export.exportAsynchronously {
                 if export.status == .completed {
@@ -522,9 +526,6 @@ extension DownloadManager {
         return out
     }
 
-    /// Moves a finished file into the downloads folder and records it, but only
-    /// after checking that it really plays: a half-written or unplayable file
-    /// would otherwise sit in Downloads as a video that does nothing.
     /// A file name built only from safe characters: a video id comes from the
     /// network, so it is never trusted as a path component.
     private static func safeName(_ id: String) -> String {
@@ -532,6 +533,9 @@ extension DownloadManager {
         return (allowed.isEmpty ? UUID().uuidString : String(allowed.prefix(64)))
     }
 
+    /// Moves a finished file into the downloads folder and records it, but only
+    /// after checking that it really plays: a half-written or unplayable file
+    /// would otherwise sit in Downloads as a video that does nothing.
     private func finish(_ id: String, from temp: URL) {
         let name = Self.safeName(id) + ".mp4"
         let dest = folder.appendingPathComponent(name)

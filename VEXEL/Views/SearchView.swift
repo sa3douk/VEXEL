@@ -112,8 +112,12 @@ struct SearchView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(Array(exploreChips.enumerated()), id: \.offset) { i, c in
-                        Button { exploreFilter = i } label: {
-                            Text(c.0)
+                        Button {
+                            exploreFilter = i
+                            query = c
+                            Task { await search() }
+                        } label: {
+                            Text(c)
                                 .font(NX.ar(15, exploreFilter == i ? .semibold : .medium))
                                 .foregroundStyle(exploreFilter == i ? NX.chipInk : NX.text)
                                 .lineLimit(1)
@@ -142,8 +146,9 @@ struct SearchView: View {
         .padding(.bottom, 8)
     }
 
-    private var exploreChips: [(String, String)] {
-        [(TR("ترند"), "home"), (TR("موسيقى"), "play"), (TR("ألعاب"), "play"), (TR("تعلّم"), "library")]
+    /// Topic shortcuts: each one runs its own search instead of only looking selected.
+    private var exploreChips: [String] {
+        [TR("ترند"), TR("موسيقى"), TR("ألعاب"), TR("تعلّم")]
     }
 
     private var suggestionList: some View {
