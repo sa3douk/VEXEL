@@ -3,6 +3,7 @@ import SwiftUI
 struct ChannelView: View {
     let channelID: String
     @ObservedObject private var loc = Loc.shared
+    @ObservedObject private var net = NetworkMonitor.shared
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: AppStore
     @State private var tab = 0
@@ -52,6 +53,9 @@ struct ChannelView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
+        .onChange(of: net.online) { up in
+            if up, error != nil { Task { await load() } }
+        }
     }
 
     private func aboutTab(_ c: PipedChannel) -> some View {

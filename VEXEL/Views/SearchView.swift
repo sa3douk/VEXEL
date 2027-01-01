@@ -4,6 +4,7 @@ struct SearchView: View {
     var onBack: (() -> Void)? = nil
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var loc = Loc.shared
+    @ObservedObject private var net = NetworkMonitor.shared
     @State private var query = ""
     @State private var filter = "all"
     @State private var results: [PipedVideoItem] = []
@@ -40,6 +41,10 @@ struct SearchView: View {
                 .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .onChange(of: net.online) { up in
+            if up, error != nil, didSearch { Task { await search() } }
         }
         .onChange(of: query) { value in
             suggestWork?.cancel()

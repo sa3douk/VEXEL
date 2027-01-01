@@ -18,6 +18,7 @@ struct HomeView: View {
     var reset: Int = 0
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var loc = Loc.shared
+    @ObservedObject private var net = NetworkMonitor.shared
     @State private var items: [PipedVideoItem] = []
     @State private var loading = true
     @State private var error: String?
@@ -47,6 +48,9 @@ struct HomeView: View {
             .refreshable { await load(force: true) }
         }
         .task { if items.isEmpty { await load() } }
+        .onChange(of: net.online) { up in
+            if up, error != nil { Task { await load(force: true) } }
+        }
     }
 
     // MARK: chips

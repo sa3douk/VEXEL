@@ -66,13 +66,13 @@ final class ImageLoader {
     private init() {
         let cfg = URLSessionConfiguration.default
         cfg.urlCache = URLCache(memoryCapacity: 24 * 1024 * 1024,
-                                diskCapacity: 256 * 1024 * 1024,
+                                diskCapacity: 192 * 1024 * 1024,
                                 diskPath: "vexel.images")
         cfg.requestCachePolicy = .returnCacheDataElseLoad
         cfg.timeoutIntervalForRequest = 20
         session = URLSession(configuration: cfg)
-        memory.countLimit = 400
-        memory.totalCostLimit = 96 * 1024 * 1024
+        memory.countLimit = 220
+        memory.totalCostLimit = 56 * 1024 * 1024
     }
 
     private func key(_ url: URL, _ px: CGFloat) -> NSString { "\(url.absoluteString)#\(Int(px))" as NSString }

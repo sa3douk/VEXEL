@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 // MARK: - Instance pool (fallbacks only: the main engine is InnerTube)
 enum Pool {
@@ -485,5 +486,27 @@ final class CaptionStore: ObservableObject {
             self.key = stamp
             if !parsed.isEmpty { self.enabled = true }
         }
+    }
+}
+
+// MARK: - Connectivity
+
+/// Watches the network so a screen that failed can try again on its own the
+/// moment the connection comes back, without the user pulling to refresh.
+final class NetworkMonitor: ObservableObject {
+    static let shared = NetworkMonitor()
+    @Published private(set) var online = true
+
+    private let monitor = NWPathMonitor()
+
+    private init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let up = path.status == .satisfied
+            DispatchQueue.main.async {
+                guard let self, self.online != up else { return }
+                self.online = up
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "vexel.network"))
     }
 }

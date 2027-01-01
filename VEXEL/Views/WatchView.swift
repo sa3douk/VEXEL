@@ -6,6 +6,7 @@ struct WatchView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var downloads = DownloadManager.shared
+    @ObservedObject private var net = NetworkMonitor.shared
 
     // not a StateObject on purpose: a reference the player observes on its
     // own, so the screen around it is not rebuilt four times a second
@@ -90,6 +91,9 @@ struct WatchView: View {
             .preferredColorScheme(.dark)
         }
         .task { await load() }
+        .onChange(of: net.online) { up in
+            if up, playError != nil { Task { await load() } }
+        }
         .onDisappear { host.stop() }
     }
 
