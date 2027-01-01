@@ -143,7 +143,7 @@ struct RootView: View {
                 .environmentObject(store)
         }
         .sheet(isPresented: $showSettings) {
-            NavigationStack { SettingsView() }
+            NavigationStack { SettingsView().nxDestinations($parentOverride) }
                 .environmentObject(store)
                 .environment(\.layoutDirection, loc.layout)
                 .tint(NX.accent)

@@ -193,9 +193,26 @@ struct WatchView: View {
 
             downloadControl(i)
 
-            Button {
-                store.toggleSave(id: activeID, title: i.title ?? "", channel: i.uploader ?? "",
-                                 channelID: i.channelID, duration: i.duration)
+            Menu {
+                Button(store.isSaved(activeID) ? TR("شيله من المحفوظات") : TR("حفظ")) {
+                    store.toggleSave(id: activeID, title: i.title ?? "", channel: i.uploader ?? "",
+                                     channelID: i.channelID, duration: i.duration)
+                }
+                if !store.playlists.isEmpty {
+                    Section(TR("أضف لقائمة")) {
+                        ForEach(store.playlists) { pl in
+                            Button(pl.name) {
+                                store.add(VideoLite(id: activeID, title: i.title ?? "",
+                                                    channelName: i.uploader ?? "",
+                                                    channelID: i.channelID, duration: i.duration,
+                                                    viewedAt: nil, progress: nil), to: pl.id)
+                            }
+                        }
+                    }
+                }
+                Button(TR("قائمة تشغيل جديدة")) {
+                    store.createPlaylist(named: TR("قائمة جديدة"))
+                }
             } label: {
                 ActionLabel(icon: "save", title: store.isSaved(activeID) ? TR("محفوظ") : TR("حفظ"),
                             on: store.isSaved(activeID))

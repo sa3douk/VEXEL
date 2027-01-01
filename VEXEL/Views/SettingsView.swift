@@ -15,6 +15,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     downloadsCard
+                    libraryCard
                     languageCard
                     accentCard
                     githubCard
@@ -112,6 +113,78 @@ struct SettingsView: View {
         .sheet(isPresented: $showDownloads) {
             DownloadsView()
         }
+    }
+
+    // MARK: library (what Save and playlists actually lead to)
+
+    private var libraryCard: some View {
+        card(title: TR("المكتبة")) {
+            VStack(spacing: 8) {
+                if store.saved.isEmpty && store.playlists.isEmpty {
+                    Text(TR("مفيش حاجة محفوظة لسه. اضغط حفظ على أي فيديو وهتلاقيه هنا."))
+                        .font(NX.ar(12.5))
+                        .foregroundStyle(NX.text3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 6)
+                }
+
+                ForEach(store.saved.prefix(12)) { v in
+                    NavigationLink(value: Route.watch(v.id)) {
+                        libraryRow(title: v.title, detail: v.channelName, glyph: "save")
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                ForEach(store.playlists) { p in
+                    NavigationLink(value: Route.playlist(p.id)) {
+                        libraryRow(title: p.name, detail: "\(p.videos.count)", glyph: "next")
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button {
+                    store.createPlaylist(named: TR("قائمة جديدة"))
+                } label: {
+                    HStack(spacing: 10) {
+                        NXIcon(name: "plus", size: 15, color: NX.accent)
+                        Text(TR("قائمة تشغيل جديدة"))
+                            .font(NX.ar(13, .semibold))
+                            .foregroundStyle(NX.accent)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.white.opacity(0.05)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func libraryRow(title: String, detail: String, glyph: String) -> some View {
+        HStack(spacing: 10) {
+            NXIcon(name: glyph, size: 15, color: NX.text2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(NX.ar(13, .semibold))
+                    .foregroundStyle(NX.text)
+                    .lineLimit(1)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(NX.ar(11))
+                        .foregroundStyle(NX.text3)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            NXIcon(name: "back", size: 12, color: NX.text2)
+                .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 48)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(Color.white.opacity(0.05)))
     }
 
     // MARK: accent
