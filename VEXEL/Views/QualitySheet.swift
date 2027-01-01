@@ -49,7 +49,7 @@ struct QualitySheet: View {
         }
         .background(AmbientBackground())
         .environment(\.layoutDirection, loc.layout)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(548), .large])
         .presentationDragIndicator(.visible)
     }
 
