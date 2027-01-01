@@ -105,7 +105,7 @@ struct SubscriptionsView: View {
         .padding(.bottom, 8)
     }
 
-    private func channelRow(_ c: Demo.Ch) -> some View {
+    private func channelRow(_ c: SubRow) -> some View {
         let subscribed = store.isSubscribed(c.id)
         return NavigationLink(value: Route.channel(c.id)) {
             HStack(spacing: 12) {

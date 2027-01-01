@@ -180,7 +180,7 @@ final class DownloadManager: NSObject, ObservableObject {
             fail(videoID, TR("مفيش صيغة قابلة للتنزيل للفيديو ده"))
             return
         }
-        jobs[videoID] = Job(needsAudio: true, audioRemote: audioURL)
+        jobs[videoID] = Job(audioRemote: audioURL, needsAudio: true)
         enqueue(videoID, url: videoURL, key: videoID)
     }
 
