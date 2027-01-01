@@ -186,7 +186,7 @@ struct WatchView: View {
             }
             .nxGlassCapsule(interactive: true)
 
-            ShareLink(item: URL(string: "https://www.youtube.com/watch?v=\(activeID)")!) {
+            ShareLink(item: watchURL) {
                 ActionLabel(icon: "share", title: TR("مشاركة"))
             }
             .buttonStyle(Pressable(scale: 0.96))
@@ -257,6 +257,7 @@ struct WatchView: View {
                     Button {
                         guard let id = r.videoID, id != activeID else { return }
                         currentID = id
+                        host.stop()          // the previous video stops before the next one starts
                         Task { await load() }
                     } label: {
                         VideoRow(item: r)
@@ -318,6 +319,7 @@ struct WatchView: View {
                 // start it here rather than waiting for a view diff: one path,
                 // always with the same autoplay decision
                 host.load(resolved.url, autoplay: store.settings.autoplay)
+                host.setNowPlaying(title: fetched.title ?? "", channel: fetched.uploader ?? "")
                 if let p = store.savedProgress(activeID), let d = fetched.duration, d > 0 {
                     host.seek(to: p * Double(d))
                 }
@@ -372,6 +374,12 @@ struct WatchView: View {
     }
 
     private func fileSize(_ bytes: Int64) -> String { Fmt.bytes(bytes) }
+
+    /// The link to share, built without force unwrapping anything from the network.
+    private var watchURL: URL {
+        let safe = activeID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        return URL(string: "https://www.youtube.com/watch?v=\(safe)") ?? URL(string: "https://www.youtube.com")!
+    }
 
     /// Autoplay: the next related video replaces this one in place, so the
     /// back button still returns to where the user came from.

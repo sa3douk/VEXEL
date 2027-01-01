@@ -107,7 +107,6 @@ struct RootView: View {
                 }
             }
             .tint(NX.accent)
-            .id(theme.accentHex)
             // A background that ignores the safe area must not be a layout
             // sibling, or the content gets the top inset twice.
             .background(AmbientBackground())

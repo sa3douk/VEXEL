@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import MediaPlayer
 import AVKit
 import UIKit
 
@@ -31,9 +32,27 @@ final class PlayerHost: ObservableObject {
     private var interruptionObserver: NSObjectProtocol?
     private var wasPlayingBeforeInterruption = false
 
+    /// The player on screen, for the lock screen and headphone buttons.
+    private static weak var activeHost: PlayerHost?
+    private static var remoteReady = false
+
+    private var nowTitle: String = ""
+    private var nowChannel: String = ""
+
     init() {
         player.actionAtItemEnd = .pause
         player.automaticallyWaitsToMinimizeStalling = true
+        PlayerHost.activeHost = self
+        PlayerHost.setUpRemoteCommands()
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let self,
+                  let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+            // headphones pulled out: stop rather than blast the speaker
+            if reason == .oldDeviceUnavailable { self.pause() }
+        }
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -149,11 +168,59 @@ final class PlayerHost: ObservableObject {
         player.play()
         player.rate = Float(speed)
         isPlaying = true
+        publishNowPlaying()
+    }
+
+    /// Title and channel for the lock screen and the Now Playing card.
+    func setNowPlaying(title: String, channel: String) {
+        nowTitle = title
+        nowChannel = channel
+        publishNowPlaying()
+    }
+
+    private func publishNowPlaying() {
+        var info: [String: Any] = [
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? speed : 0,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime().seconds.isFinite ? player.currentTime().seconds : 0
+        ]
+        if !nowTitle.isEmpty { info[MPMediaItemPropertyTitle] = nowTitle }
+        if !nowChannel.isEmpty { info[MPMediaItemPropertyArtist] = nowChannel }
+        if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private static func setUpRemoteCommands() {
+        guard !remoteReady else { return }
+        remoteReady = true
+        let centre = MPRemoteCommandCenter.shared()
+        centre.playCommand.addTarget { _ in
+            PlayerHost.activeHost?.play()
+            return .success
+        }
+        centre.pauseCommand.addTarget { _ in
+            PlayerHost.activeHost?.pause()
+            return .success
+        }
+        centre.togglePlayPauseCommand.addTarget { _ in
+            PlayerHost.activeHost?.toggle()
+            return .success
+        }
+        centre.changePlaybackPositionCommand.addTarget { event in
+            guard let e = event as? MPChangePlaybackPositionCommandEvent,
+                  let host = PlayerHost.activeHost else { return .commandFailed }
+            host.seek(to: e.positionTime)
+            return .success
+        }
+        centre.nextTrackCommand.addTarget { _ in
+            PlayerHost.activeHost?.onEnded?()
+            return .success
+        }
     }
 
     func pause() {
         player.pause()
         isPlaying = false
+        publishNowPlaying()
     }
 
     func toggle() { isPlaying ? pause() : play() }
@@ -197,6 +264,8 @@ final class PlayerHost: ObservableObject {
         player.replaceCurrentItem(with: nil)
         loadedURL = nil
         isPlaying = false
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        if PlayerHost.activeHost === self { PlayerHost.activeHost = nil }
     }
 
     func currentTime() -> Double { player.currentTime().seconds }
