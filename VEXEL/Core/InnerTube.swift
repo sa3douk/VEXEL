@@ -277,9 +277,16 @@ enum Protobuf {
 // MARK: - The engine
 enum InnerTube {
     private static let origin = "https://www.youtube.com"
-    private static let lock = NSLock()
+    // A serial queue instead of NSLock: the cache is read and written from
+    // async functions, where NSLock.lock() is not allowed at all.
+    private static let cacheQueue = DispatchQueue(label: "vexel.innertube.cache")
     private static var cachedVisitor: String?
     private static var cachedCommentsToken: [String: String] = [:]
+
+    private static func cachedGuest() -> String? { cacheQueue.sync { cachedVisitor } }
+    private static func storeGuest(_ value: String) { cacheQueue.sync { cachedVisitor = value } }
+    private static func cachedToken(_ id: String) -> String? { cacheQueue.sync { cachedCommentsToken[id] } }
+    private static func storeToken(_ id: String, _ token: String) { cacheQueue.sync { cachedCommentsToken[id] = token } }
 
     // MARK: transport
 
@@ -329,14 +336,11 @@ enum InnerTube {
 
     /// The guest id YouTube hands every visitor; some answers (the home feed) need one.
     static func visitor() async -> String? {
-        lock.lock()
-        let cached = cachedVisitor
-        lock.unlock()
-        if let c = cached, !c.isEmpty { return c }
+        if let c = cachedGuest(), !c.isEmpty { return c }
         guard let r = try? await post("visitor_id", client: .vr, body: [:]) else { return nil }
         let value = r["responseContext"]["visitorData"].string
         if let v = value, !v.isEmpty {
-            lock.lock(); cachedVisitor = v; lock.unlock()
+            storeGuest(v)
             return v
         }
         return nil
@@ -455,17 +459,13 @@ enum InnerTube {
         info.relatedStreams = dedupe(related)
 
         let token = commentsToken(next)
-        if let t = token {
-            lock.lock(); cachedCommentsToken[videoID] = t; lock.unlock()
-        }
+        if let t = token { storeToken(videoID, t) }
         return Watch(info: info, commentsToken: token)
     }
 
     static func comments(videoID: String, token explicit: String? = nil) async -> (items: [PipedComment], next: String?) {
         var token = explicit
-        if token == nil {
-            lock.lock(); token = cachedCommentsToken[videoID]; lock.unlock()
-        }
+        if token == nil { token = cachedToken(videoID) }
         if token == nil, let watch = try? await watch(videoID) { token = watch.commentsToken }
         guard let t = token else { return ([], nil) }
         guard let r = try? await post("next", client: .web, body: ["continuation": t]) else { return ([], nil) }
