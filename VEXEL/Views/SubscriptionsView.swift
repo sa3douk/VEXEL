@@ -24,12 +24,18 @@ struct SubscriptionsView: View {
                 VStack(spacing: 0) {
                     searchField
                     sortRow
-                    LazyVStack(spacing: 0) {
-                        ForEach(channels, id: \.id) { c in
-                            channelRow(c)
+                    if channels.isEmpty {
+                        EmptyBox(icon: "user", title: TR("مفيش قنوات لسه"),
+                                 subtitle: TR("افتح أي قناة واشترك فيها، وهتلاقيها هنا."))
+                            .padding(.top, 40)
+                    } else {
+                        LazyVStack(spacing: 0) {
+                            ForEach(channels, id: \.id) { c in
+                                channelRow(c)
+                            }
                         }
+                        .padding(.top, 4)
                     }
-                    .padding(.top, 4)
                 }
                 .padding(.bottom, NX.bottomPad + 24)
             }

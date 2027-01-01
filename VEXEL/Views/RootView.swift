@@ -43,9 +43,27 @@ struct RootView: View {
     private var miniItem: PipedVideoItem? {
         // the mini player belongs to the browsing screens; a pushed watch
         // screen already has the video in its own player
-        guard !miniDismissed, Demo.isOn,
+        guard !miniDismissed,
               homePath.isEmpty, subsPath.isEmpty, searchPath.isEmpty, libraryPath.isEmpty else { return nil }
-        return Demo.videos.first
+        if Demo.isOn { return Demo.videos.first }
+        guard let last = store.history.first else { return nil }
+        var it = PipedVideoItem()
+        it.url = "/watch?v=\(last.id)"
+        it.title = last.title
+        it.uploaderName = last.channelName
+        it.duration = last.duration
+        return it
+    }
+
+    /// Opens the mini player's video on whichever tab is in front.
+    private func openMini(_ item: PipedVideoItem) {
+        guard let id = item.videoID, !id.isEmpty else { return }
+        switch tab {
+        case .home: homePath.append(Route.watch(id))
+        case .explore: searchPath.append(Route.watch(id))
+        case .channels: subsPath.append(Route.watch(id))
+        case .settings: libraryPath.append(Route.watch(id))
+        }
     }
     @State private var parentOverride: NXTab? = nil
     @State private var homePath = NavigationPath()
@@ -96,7 +114,9 @@ struct RootView: View {
 
             VStack(spacing: 10) {
                 if let mini = miniItem {
-                    MiniPlayer(item: mini, onClose: { miniDismissed = true })
+                    MiniPlayer(item: mini,
+                               onClose: { miniDismissed = true },
+                               onPlay: { openMini(mini) })
                 }
                 NXDock(selection: $tab, highlight: parentOverride ?? tab) { picked in
                     // tapping the tab you are already on goes back to its root
