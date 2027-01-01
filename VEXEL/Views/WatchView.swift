@@ -53,13 +53,6 @@ struct WatchView: View {
             .padding(.bottom, NX.bottomPad + 56)
         }
         .scrollIndicators(.hidden)
-        // a right swipe is the back button; a left swipe does nothing at all
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { v in
-                    if v.translation.width > 60, abs(v.translation.height) < 50 { dismiss() }
-                }
-        )
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: Binding(
             get: { showQuality && qualityTarget != nil },
