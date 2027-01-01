@@ -186,18 +186,19 @@ struct NXDock: View {
             }
         }
         .padding(6)
-        // the bar is drawn from one shape, so the shadow curves with its corners
+        // native bar surface: system bar material plus a hairline along the top,
+        // both clipped to the bar's own shape — no drawn shadow at all
         .clipShape(Capsule(style: .continuous))
         .background {
-            // the shadow is a blurred copy of the same capsule, so it can only
-            // ever curve with the bar — never a square behind it
             let shape = Capsule(style: .continuous)
-            ZStack {
-                shape.fill(Color.black.opacity(0.55)).blur(radius: 14).offset(y: 8)
-                shape.fill(.ultraThinMaterial)
-                shape.fill(Color(hex: 0x12141B).opacity(0.55))
-                shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+            ZStack(alignment: .top) {
+                shape.fill(.bar)
+                shape.fill(Color.black.opacity(0.26))
+                Rectangle()
+                    .fill(Color(uiColor: .separator))
+                    .frame(height: 0.5)
             }
+            .clipShape(shape)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
