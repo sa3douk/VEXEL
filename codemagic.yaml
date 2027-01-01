@@ -14,6 +14,7 @@ workflows:
       vars:
         SCREENS: "home search watch:demo01 quality downloads channel:UCphys subs settings"
         BUNDLE_ID: "com.sa3douk.vexel"
+        GITHUB_TOKEN: "$GITHUB_TOKEN"   # secure variable set once in the Codemagic UI
     artifacts:
       - shots/**/*.png
       - VEXEL-unsigned.ipa
@@ -105,3 +106,18 @@ workflows:
           cp -R "$APP" Payload/
           zip -qry VEXEL-unsigned.ipa Payload
           ls -lh VEXEL-unsigned.ipa
+
+      - name: Publish the ipa and the screenshots to a GitHub release
+        script: |
+          set -e
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "GITHUB_TOKEN is not set in Codemagic, keeping the artifacts in Codemagic only"
+            exit 0
+          fi
+          TAG="ci-$(date -u +%Y%m%d-%H%M%S)"
+          (cd shots && zip -qry ../VEXEL-screenshots.zip .)
+          gh release create "$TAG" --repo sa3douk/VEXEL \
+            --title "VEXEL $TAG" --notes "Codemagic build $CM_BUILD_ID" || true
+          gh release upload "$TAG" VEXEL-unsigned.ipa VEXEL-screenshots.zip \
+            --repo sa3douk/VEXEL --clobber
+          echo "released as $TAG"
