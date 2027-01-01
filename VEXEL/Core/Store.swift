@@ -4,10 +4,6 @@ import SwiftUI
 struct NXSettings: Codable, Equatable {
     var region: String = "EG"
     var autoplay: Bool = true
-    var preferHD: Bool = true
-    var backgroundAudio: Bool = true
-    var customInstance: String = ""
-    var showComments: Bool = true
     var cleanFeed: Bool = true
 }
 
@@ -65,7 +61,6 @@ final class AppStore: ObservableObject {
         playlists = snap.playlists
         liked = snap.liked ?? []
         settings = snap.settings
-        UserDefaults.standard.set(settings.customInstance, forKey: "nx.customInstance")
     }
 
     func persist() {
@@ -74,7 +69,6 @@ final class AppStore: ObservableObject {
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: key)
         }
-        UserDefaults.standard.set(settings.customInstance, forKey: "nx.customInstance")
     }
 
     // MARK: subscriptions
