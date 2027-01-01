@@ -83,6 +83,14 @@ final class AppStore: ObservableObject {
         return subs.contains { $0.id == id }
     }
 
+    func updateSub(id: String, name: String?, avatar: String?, subscribers: Int?) {
+        guard let i = subs.firstIndex(where: { $0.id == id }) else { return }
+        if let name { subs[i].name = name }
+        if let avatar, !avatar.isEmpty { subs[i].avatar = avatar }
+        if let subscribers { subs[i].subscribers = subscribers }
+        persist()
+    }
+
     func toggleSub(channelID: String?, name: String?, avatar: String?, subscribers: Int? = nil) {
         guard let id = channelID else { return }
         if let i = subs.firstIndex(where: { $0.id == id }) {

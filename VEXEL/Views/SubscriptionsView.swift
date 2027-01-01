@@ -40,6 +40,17 @@ struct SubscriptionsView: View {
                 .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await refreshSubs() }
+        }
+    }
+
+    /// Pull to refresh: asks the server for each subscribed channel again.
+    private func refreshSubs() async {
+        guard !Demo.isOn, !store.subs.isEmpty else { return }
+        for sub in store.subs {
+            if let c = try? await API.channel(sub.id), let name = c.name {
+                store.updateSub(id: sub.id, name: name, avatar: c.avatarUrl, subscribers: c.subscriberCount)
+            }
         }
     }
 

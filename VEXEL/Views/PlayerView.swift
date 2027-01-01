@@ -28,10 +28,35 @@ final class PlayerHost: ObservableObject {
     private var timeControlObservation: NSKeyValueObservation?
     private var loadedURL: URL?
     private var lastSeekAt = Date.distantPast
+    private var interruptionObserver: NSObjectProtocol?
+    private var wasPlayingBeforeInterruption = false
 
     init() {
         player.actionAtItemEnd = .pause
         player.automaticallyWaitsToMinimizeStalling = true
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let self,
+                  let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let kind = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            switch kind {
+            case .began:
+                // an incoming call: pause, and remember to pick up where it stopped
+                self.wasPlayingBeforeInterruption = self.isPlaying
+                self.player.pause()
+                self.isPlaying = false
+            case .ended:
+                let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt) ?? 0
+                if self.wasPlayingBeforeInterruption,
+                   AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume) {
+                    self.play()
+                }
+                self.wasPlayingBeforeInterruption = false
+            @unknown default:
+                break
+            }
+        }
     }
 
     func load(_ url: URL, autoplay: Bool) {
@@ -401,7 +426,7 @@ struct NXPlayer: View {
         VStack {
             HStack(alignment: .center, spacing: 8) {
                 if fullscreen {
-                    Button { fullscreen = false } label: {
+                    Button { setFullscreen(false) } label: {
                         NXIcon(name: "back", size: 20, color: .white)
                             .rotationEffect(.degrees(-90))
                             .frame(width: 40, height: 40)
@@ -450,6 +475,14 @@ struct NXPlayer: View {
     private var topInset: CGFloat {
         (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
             .windows.first?.safeAreaInsets.top ?? 0
+    }
+
+    private func setFullscreen(_ on: Bool) {
+        fullscreen = on
+        OrientationGate.allowLandscape = on
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscapeRight : .portrait))
+        }
     }
 
     private var captionMenu: some View {
@@ -513,7 +546,7 @@ struct NXPlayer: View {
                 }
                 controlButton("full", size: 20, rotation: fullscreen ? 180 : 0,
                               label: TR("ملء الشاشة")) {
-                    fullscreen.toggle()
+                    setFullscreen(!fullscreen)
                 }
             }
             .padding(.horizontal, 16)

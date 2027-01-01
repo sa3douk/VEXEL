@@ -50,6 +50,7 @@ struct ChannelView: View {
                 .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await load() }
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
