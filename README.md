@@ -43,14 +43,6 @@ Everything else is ordinary SwiftUI: `HomeView`, `SearchView`, `WatchView`, `Pla
 
 The watch screen's download button lists every height the video really offers (144p → 2160p) with a size estimate. `DownloadManager` (`VEXEL/Core/Downloads.swift`) downloads the muxed file when YouTube offers one; when only separate video and audio streams exist it fetches both and muxes them into one mp4 with `AVMutableComposition`. Transfers show progress, speed and remaining time, can be paused and resumed (`URLSession` resume data), and survive leaving the screen. Finished files live in Application Support and play from the device with no network. The settings screen opens the downloads list, where each item can be played or deleted.
 
-## What is not done yet
-
-- **Comments UI** — the InnerTube comments call is implemented and verified, but the watch screen currently hides the comments block by design.
-- **Shorts** — the tab shows the regular feed, not a vertical short-video player.
-- **Live streams** — playable when YouTube returns a live HLS manifest, but there is no live-specific UI (chat, DVR).
-- **Sign-in** — none, by design. Subscriptions and history are local to the device.
-- **Distribution** — not published to the App Store and not planned. The CI workflow builds an unsigned `.ipa` artifact only.
-
 ## CI
 
 `.github/workflows/ios-ipa.yml` builds an unsigned `.ipa` and captures simulator screenshots for the requested screens. It runs on `workflow_dispatch` (input `screens`, space separated) and on push. The macOS runners use a lot of the account's build minutes, so dispatch one run per real change.
