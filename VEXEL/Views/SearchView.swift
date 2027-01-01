@@ -214,8 +214,6 @@ struct SearchView: View {
             VStack(spacing: 12) {
                 NXIcon(name: "search", size: 34, color: NX.accent.opacity(0.8))
                 Text(TR("دوّر على أي حاجة")).font(NX.ar(15.5, .semibold)).foregroundStyle(NX.text)
-                Text(TR("فيديوهات، قنوات، قوائم تشغيل — من غير إعلانات"))
-                    .font(NX.ar(13)).foregroundStyle(NX.text3).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 64)
