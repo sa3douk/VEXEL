@@ -16,6 +16,7 @@ final class AppStore: ObservableObject {
     @Published var history: [VideoLite] = []
     @Published var saved: [VideoLite] = []
     @Published var playlists: [LocalPlaylist] = []
+    @Published var liked: [String] = []
     @Published var settings = NXSettings()
 
     private let key = "nx.store.v1"
@@ -26,6 +27,7 @@ final class AppStore: ObservableObject {
         var saved: [VideoLite]
         var playlists: [LocalPlaylist]
         var settings: NXSettings
+        var liked: [String]?      // added later: older saves simply have none
     }
 
     var demoAvatar: String { Demo.isOn ? "asset:av01" : "" }
@@ -61,12 +63,14 @@ final class AppStore: ObservableObject {
         history = snap.history
         saved = snap.saved
         playlists = snap.playlists
+        liked = snap.liked ?? []
         settings = snap.settings
         UserDefaults.standard.set(settings.customInstance, forKey: "nx.customInstance")
     }
 
     func persist() {
-        let snap = Snapshot(subs: subs, history: history, saved: saved, playlists: playlists, settings: settings)
+        let snap = Snapshot(subs: subs, history: history, saved: saved, playlists: playlists,
+                            settings: settings, liked: liked)
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: key)
         }
@@ -99,6 +103,14 @@ final class AppStore: ObservableObject {
     }
 
     func isSaved(_ id: String) -> Bool { saved.contains { $0.id == id } }
+
+    func isLiked(_ id: String) -> Bool { liked.contains(id) }
+
+    func toggleLiked(_ id: String) {
+        guard !id.isEmpty else { return }
+        if let i = liked.firstIndex(of: id) { liked.remove(at: i) } else { liked.append(id) }
+        persist()
+    }
 
     func toggleSave(id: String, title: String, channel: String, channelID: String?, duration: Int?) {
         if isSaved(id) {

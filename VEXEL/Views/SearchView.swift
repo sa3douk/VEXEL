@@ -15,6 +15,10 @@ struct SearchView: View {
     @State private var recent: [String] = UserDefaults.standard.stringArray(forKey: "nx.recentSearches") ?? []
     @FocusState private var focused: Bool
     @State private var suggestWork: DispatchWorkItem?
+    @State private var sortMode: SortMode = .relevance
+    @State private var unsorted: [PipedVideoItem] = []
+
+    enum SortMode { case relevance, views, newest }
 
     private let tabs: [(String, String)] = [
         (TR("الكل"), "all"), (TR("الفيديوهات"), "videos"), (TR("القنوات"), "channels"), (TR("قوائم التشغيل"), "playlists"), (TR("المباشر"), "livestreams")
@@ -79,7 +83,11 @@ struct SearchView: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
 
-            Button { } label: {
+            Menu {
+                Button(TR("الأكثر مشاهدة")) { sortMode = .views; applySort() }
+                Button(TR("الأحدث")) { sortMode = .newest; applySort() }
+                Button(TR("الأنسب")) { sortMode = .relevance; applySort() }
+            } label: {
                 NXIcon(name: "sort", size: 20, color: NX.text)
                     .frame(width: 46, height: 46)
                     .nxGlassRounded(16, interactive: true)
@@ -240,6 +248,18 @@ struct SearchView: View {
         }
     }
 
+    /// The sort menu orders what is already on screen, so it costs no request.
+    private func applySort() {
+        switch sortMode {
+        case .relevance:
+            results = unsorted
+        case .views:
+            results = unsorted.sorted { ($0.views ?? 0) > ($1.views ?? 0) }
+        case .newest:
+            results = unsorted.sorted { ($0.uploaded ?? 0) > ($1.uploaded ?? 0) }
+        }
+    }
+
     private func search() async {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
@@ -256,7 +276,9 @@ struct SearchView: View {
         }
         do {
             let page = try await API.search(q, filter: SearchFilter(type: searchType), region: store.settings.region)
+            unsorted = page.items
             results = page.items
+            applySort()
             if results.isEmpty { error = TR("مفيش حاجة بالاسم ده") }
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? TR("مشكلة في الاتصال")

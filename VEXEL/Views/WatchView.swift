@@ -18,7 +18,6 @@ struct WatchView: View {
     @State private var fullscreen = false
     @State private var showQuality = false
     @State private var qualityTarget: PipedStreamInfo?
-    @State private var liked = false
     @State private var currentID: String? = nil
 
     private var activeID: String { currentID ?? videoID }
@@ -166,13 +165,13 @@ struct WatchView: View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
                 Button {
-                    liked.toggle()
+                    store.toggleLiked(activeID)
                 } label: {
                     HStack(spacing: 6) {
-                        NXIcon(name: "like", size: 16, color: liked ? NX.accent : NX.text)
-                        Text(compactNumber((i.likes ?? 0) + (liked ? 1 : 0)))
+                        NXIcon(name: "like", size: 16, color: store.isLiked(activeID) ? NX.accent : NX.text)
+                        Text(compactNumber((i.likes ?? 0) + (store.isLiked(activeID) ? 1 : 0)))
                             .font(NX.ar(12, .semibold))
-                            .foregroundStyle(liked ? NX.accent : NX.text)
+                            .foregroundStyle(store.isLiked(activeID) ? NX.accent : NX.text)
                     }
                     .padding(.horizontal, 11).frame(height: 34).fixedSize()
                 }
