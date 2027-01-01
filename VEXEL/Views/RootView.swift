@@ -40,7 +40,10 @@ struct RootView: View {
 
     /// reference layout: a mini player floats above the dock while a video is open
     private var miniItem: PipedVideoItem? {
-        guard !miniDismissed, Demo.isOn else { return nil }
+        // the mini player belongs to the browsing screens; a pushed watch
+        // screen already has the video in its own player
+        guard !miniDismissed, Demo.isOn,
+              homePath.isEmpty, subsPath.isEmpty, searchPath.isEmpty, libraryPath.isEmpty else { return nil }
         return Demo.videos.first
     }
     @State private var parentOverride: NXTab? = nil

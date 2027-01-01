@@ -108,7 +108,7 @@ struct WatchView: View {
             HStack {
                 Button { dismiss() } label: {
                     NXIcon(name: "back", size: 21, color: .white)
-                        .rotationEffect(.degrees(-90))
+                        .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(Color.black.opacity(0.42)))
                 }
