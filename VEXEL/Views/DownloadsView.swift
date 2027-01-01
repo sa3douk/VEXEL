@@ -41,7 +41,7 @@ struct DownloadsView: View {
             Button { dismiss() } label: {
                 NXIcon(name: "back", size: 20, color: NX.text)
                     .rotationEffect(.degrees(loc.isRTL ? 180 : 0))
-                    .frame(width: 34, height: 34)
+                    .frame(width: 40, height: 40)
             }
             .nxGlassButton()
             Spacer(minLength: 0)
@@ -62,8 +62,8 @@ struct DownloadsView: View {
                         Label(TR("مسح كل التحميلات"), systemImage: "trash")
                     }
                 } label: {
-                    NXIcon(name: "more", size: 17, color: NX.text)
-                        .frame(width: 34, height: 34)
+                    NXIcon(name: "more", size: 18, color: NX.text)
+                        .frame(width: 40, height: 40)
                         .background(Circle().fill(Color.white.opacity(0.07)))
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
                 }

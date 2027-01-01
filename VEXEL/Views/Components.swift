@@ -137,7 +137,7 @@ struct NXTopBar: View {
                 Button { onBack?() } label: {
                     NXIcon(name: "back", size: 22, color: NX.text)
                         .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
-                        .frame(width: 38, height: 38)
+                        .frame(width: 40, height: 40)
                 }
                 .buttonStyle(Pressable(scale: 0.92))
                 Spacer(minLength: 0)
@@ -170,7 +170,7 @@ struct NXTopBar: View {
         Button { action?() } label: {
             ZStack(alignment: .topTrailing) {
                 NXIcon(name: name, size: 21, color: NX.text)
-                    .frame(width: 38, height: 38)
+                    .frame(width: 40, height: 40)
                 if dot {
                     Circle().fill(NX.accent).frame(width: 6, height: 6)
                         .padding(.top, 9).padding(.trailing, 9)

@@ -282,8 +282,8 @@ struct NXPlayer: View {
 
     private var playBadge: some View {
         Button { } label: {
-            NXIcon(name: "play", size: 28, color: .white)
-                .frame(width: 64, height: 64)
+            NXIcon(name: "play", size: 26, color: .white)
+                .frame(width: 60, height: 60)
                 .nxGlassCapsule(interactive: true)
         }
         .buttonStyle(Pressable(scale: 0.94))
@@ -296,7 +296,7 @@ struct NXPlayer: View {
                 .rotationEffect(.degrees(side > 0 ? -90 : 90))
             Text("10").font(NX.latin(9, .bold)).foregroundStyle(.white)
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 44, height: 44)
         .nxGlassCapsule()
         .transition(.opacity)
     }
@@ -308,7 +308,7 @@ struct NXPlayer: View {
                     Button { withAnimation(.easeOut(duration: 0.2)) { fullscreen = false } } label: {
                         NXIcon(name: "back", size: 20, color: .white)
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 34, height: 34)
+                            .frame(width: 40, height: 40)
                             .nxGlassCapsule(interactive: true)
                     }
                     .buttonStyle(.plain)
@@ -344,18 +344,23 @@ struct NXPlayer: View {
     private var bottomBar: some View {
         VStack(spacing: 6) {
             scrubber
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Button { host.toggle(); scheduleHide() } label: {
-                    NXIcon(name: host.isPlaying ? "pause" : "play", size: 21, color: .white)
-                        .frame(width: 32, height: 32)
+                    NXIcon(name: host.isPlaying ? "pause" : "play", size: 22, color: .white)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(.ultraThinMaterial))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
                 }
-                .nxGlassButton()
+                .buttonStyle(Pressable(scale: 0.94))
 
                 if let next = onNext {
                     Button { next() } label: {
-                        NXIcon(name: "next", size: 19, color: .white).frame(width: 30, height: 30)
+                        NXIcon(name: "next", size: 22, color: .white)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(.ultraThinMaterial))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
                     }
-                    .nxGlassButton()
+                    .buttonStyle(Pressable(scale: 0.94))
                 }
 
                 Text("\(timeText(displayProgress * totalDuration)) / \(timeText(totalDuration))")
@@ -368,14 +373,16 @@ struct NXPlayer: View {
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
                 Button { withAnimation(.easeOut(duration: 0.22)) { fullscreen.toggle() } } label: {
-                    NXIcon(name: "full", size: 19, color: .white)
+                    NXIcon(name: "full", size: 20, color: .white)
                         .rotationEffect(.degrees(fullscreen ? 180 : 0))
-                        .frame(width: 30, height: 30)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(.ultraThinMaterial))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
                 }
-                .nxGlassButton()
+                .buttonStyle(Pressable(scale: 0.94))
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
         }
     }
 
@@ -383,11 +390,11 @@ struct NXPlayer: View {
         GeometryReader { geo in
             let w = max(1, geo.size.width)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.24)).frame(height: 3.5)
+                Capsule().fill(Color.white.opacity(0.24)).frame(height: 3)
                 Capsule().fill(Color.white.opacity(0.42))
-                    .frame(width: w * min(1, displayProgress + 0.02), height: 3.5)
+                    .frame(width: w * min(1, displayProgress + 0.02), height: 3)
                 Capsule().fill(NX.accent)
-                    .frame(width: w * displayProgress, height: 3.5)
+                    .frame(width: w * displayProgress, height: 3)
                 Circle().fill(NX.accent)
                     .frame(width: dragFraction == nil ? 9 : 14, height: dragFraction == nil ? 9 : 14)
                     .offset(x: max(0, w * displayProgress - (dragFraction == nil ? 4.5 : 7)))
@@ -408,8 +415,8 @@ struct NXPlayer: View {
                     }
             )
         }
-        .frame(height: 20)
-        .padding(.horizontal, 14)
+        .frame(height: 18)
+        .padding(.horizontal, 16)
         .padding(.bottom, 2)
     }
 
@@ -425,9 +432,10 @@ struct NXPlayer: View {
             }
         } label: {
             Text(host.qualityLabel ?? TR("تلقائي"))
-                .font(NX.ar(11, .semibold))
+                .font(NX.ar(13, .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 8).frame(height: 26)
+                .lineLimit(1)
+                .padding(.horizontal, 11).frame(height: 30)
                 .nxGlassCapsule()
         }
     }
@@ -443,9 +451,9 @@ struct NXPlayer: View {
             }
         } label: {
             Text(host.speed == 1 ? "1x" : String(format: "%gx", host.speed))
-                .font(NX.latin(11, .semibold))
+                .font(NX.latin(13, .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 8).frame(height: 26)
+                .padding(.horizontal, 11).frame(height: 30)
                 .nxGlassCapsule()
         }
     }

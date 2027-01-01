@@ -167,7 +167,7 @@ struct NXDock: View {
                     VStack(spacing: 3) {
                         NXIcon(name: t.icon, size: 24, color: on ? NX.text : NX.text.opacity(0.62))
                         Text(t.title)
-                            .font(NX.ar(10.5, on ? .semibold : .medium))
+                            .font(NX.ar(10, on ? .semibold : .medium))
                             .foregroundStyle(on ? NX.text : NX.text.opacity(0.62))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
@@ -176,7 +176,9 @@ struct NXDock: View {
                     .frame(height: 49)
                     .background {
                         if on {
-                            Color.clear.nxGlassRounded(21, tint: Color.white.opacity(0.16), interactive: true)
+                            Color.clear
+                                .frame(width: 68, height: 44)
+                                .nxGlassRounded(20, tint: Color.white.opacity(0.16), interactive: true)
                         }
                     }
                 }
