@@ -119,3 +119,24 @@ struct NXGlassGroup<Content: View>: View {
         }
     }
 }
+
+extension View {
+    /// Real Liquid Glass on the shape itself. The effect is attached to the
+    /// shape, so nothing is ever drawn behind it as a rectangle.
+    @ViewBuilder
+    func nxGlassShape<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            if let tint = tint {
+                self.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+            } else {
+                self.glassEffect(.regular.interactive(interactive), in: shape)
+            }
+        } else {
+            self.background {
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color(hex: 0x14161C).opacity(0.50)))
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.20), lineWidth: 1))
+            }
+        }
+    }
+}

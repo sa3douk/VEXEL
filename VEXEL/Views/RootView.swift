@@ -176,9 +176,10 @@ struct NXDock: View {
                     .frame(height: 49)
                     .background {
                         if on {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(Color.white.opacity(0.16))
+                            Color.clear
                                 .frame(width: 68, height: 44)
+                                .nxGlassShape(RoundedRectangle(cornerRadius: 20, style: .continuous),
+                                              tint: Color.white.opacity(0.16), interactive: true)
                         }
                     }
                 }
@@ -186,20 +187,10 @@ struct NXDock: View {
             }
         }
         .padding(6)
-        // native bar surface: system bar material plus a hairline along the top,
-        // both clipped to the bar's own shape — no drawn shadow at all
+        // Liquid Glass on the bar's own capsule: the effect is bound to the
+        // shape, so there is no rectangle and no separate shadow behind it
         .clipShape(Capsule(style: .continuous))
-        .background {
-            let shape = Capsule(style: .continuous)
-            ZStack(alignment: .top) {
-                shape.fill(.bar)
-                shape.fill(Color.black.opacity(0.26))
-                Rectangle()
-                    .fill(Color(uiColor: .separator))
-                    .frame(height: 0.5)
-            }
-            .clipShape(shape)
-        }
+        .nxGlassShape(Capsule(style: .continuous))
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
     }

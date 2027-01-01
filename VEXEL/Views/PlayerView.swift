@@ -348,8 +348,7 @@ struct NXPlayer: View {
                 Button { host.toggle(); scheduleHide() } label: {
                     NXIcon(name: host.isPlaying ? "pause" : "play", size: 22, color: .white)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(.ultraThinMaterial))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                        .nxGlassShape(Circle(), interactive: true)
                 }
                 .buttonStyle(Pressable(scale: 0.94))
 
@@ -357,8 +356,7 @@ struct NXPlayer: View {
                     Button { next() } label: {
                         NXIcon(name: "next", size: 22, color: .white)
                             .frame(width: 40, height: 40)
-                            .background(Circle().fill(.ultraThinMaterial))
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                            .nxGlassShape(Circle(), interactive: true)
                     }
                     .buttonStyle(Pressable(scale: 0.94))
                 }
@@ -376,8 +374,7 @@ struct NXPlayer: View {
                     NXIcon(name: "full", size: 20, color: .white)
                         .rotationEffect(.degrees(fullscreen ? 180 : 0))
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(.ultraThinMaterial))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                        .nxGlassShape(Circle(), interactive: true)
                 }
                 .buttonStyle(Pressable(scale: 0.94))
             }

@@ -526,13 +526,7 @@ struct ActionLabel: View {
         .fixedSize(horizontal: true, vertical: false)
         .frame(height: 38)
         .padding(.horizontal, title.isEmpty ? 13 : 16)
-        .background {
-            Capsule().fill(.ultraThinMaterial)
-            Capsule().fill(on ? NX.accent.opacity(0.20) : Color(hex: 0x12141B).opacity(0.46))
-            Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.15), .clear],
-                                          startPoint: .top, endPoint: .bottom))
-        }
-        .overlay(Capsule().strokeBorder(on ? NX.accent.opacity(0.4) : Color.white.opacity(0.14), lineWidth: 1))
+        .nxGlassShape(Capsule(style: .continuous), tint: on ? NX.accent.opacity(0.22) : nil, interactive: true)
     }
 }
 
