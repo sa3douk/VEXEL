@@ -31,7 +31,7 @@ struct SubscriptionsView: View {
                     }
                     .padding(.top, 4)
                 }
-                .padding(.bottom, NX.bottomPad)
+                .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
         }

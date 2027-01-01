@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 // MARK: - Logo
 //
@@ -50,6 +51,80 @@ struct VexelV: Shape {
 }
 
 // MARK: - Image: bundled asset ("asset:name") or remote
+
+// MARK: - Images: one shared cache, decoded off the main thread
+//
+// The old AsyncImage path re-downloaded and re-decoded every picture each time
+// a row came back on screen, on the main thread. This keeps one memory cache,
+// one disk cache and does the decoding on a background queue, sized to what is
+// actually drawn.
+final class ImageLoader {
+    static let shared = ImageLoader()
+    private let memory = NSCache<NSString, UIImage>()
+    private let session: URLSession
+
+    private init() {
+        let cfg = URLSessionConfiguration.default
+        cfg.urlCache = URLCache(memoryCapacity: 24 * 1024 * 1024,
+                                diskCapacity: 256 * 1024 * 1024,
+                                diskPath: "vexel.images")
+        cfg.requestCachePolicy = .returnCacheDataElseLoad
+        cfg.timeoutIntervalForRequest = 20
+        session = URLSession(configuration: cfg)
+        memory.countLimit = 400
+        memory.totalCostLimit = 96 * 1024 * 1024
+    }
+
+    private func key(_ url: URL, _ px: CGFloat) -> NSString { "\(url.absoluteString)#\(Int(px))" as NSString }
+
+    func cached(_ url: URL, _ px: CGFloat) -> UIImage? { memory.object(forKey: key(url, px)) }
+
+    func image(_ url: URL, _ px: CGFloat) async -> UIImage? {
+        let k = key(url, px)
+        if let hit = memory.object(forKey: k) { return hit }
+        guard let (data, _) = try? await session.data(from: url) else { return nil }
+        let img = await Task.detached(priority: .utility) { ImageLoader.downsample(data, px) }.value
+        if let img { memory.setObject(img, forKey: k, cost: Int(img.size.width * img.size.height) * 4) }
+        return img
+    }
+
+    static func downsample(_ data: Data, _ px: CGFloat) -> UIImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(48, px)
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// A picture from the shared loader: never a spinner, never a re-decode.
+struct CachedImage: View {
+    let url: URL?
+    var maxPixel: CGFloat = 900
+    var contentMode: ContentMode = .fill
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+            } else {
+                Color.white.opacity(0.05)
+            }
+        }
+        .task(id: url?.absoluteString) {
+            guard let url else { image = nil; return }
+            if let hit = ImageLoader.shared.cached(url, maxPixel) { image = hit; return }
+            let loaded = await ImageLoader.shared.image(url, maxPixel)
+            if !Task.isCancelled { image = loaded }
+        }
+    }
+}
+
 struct RemoteImage: View {
     let url: URL?
     var radius: CGFloat = NX.rThumb
@@ -65,15 +140,7 @@ struct RemoteImage: View {
             if let name = assetName {
                 Image(name).resizable().aspectRatio(contentMode: contentMode)
             } else {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                    switch phase {
-                    case .success(let img): img.resizable().aspectRatio(contentMode: contentMode)
-                    case .failure:
-                        ZStack { Color.white.opacity(0.05); NXIcon(name: "info", size: 18, color: NX.text3) }
-                    default:
-                        ZStack { Color.white.opacity(0.05); ProgressView().tint(NX.text3) }
-                    }
-                }
+                CachedImage(url: url, maxPixel: 900, contentMode: contentMode)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -134,13 +201,7 @@ struct ChannelAvatar: View {
             // an endless spinner
             fallbackCircle
                 .overlay(
-                    AsyncImage(url: u) { phase in
-                        if let img = phase.image {
-                            img.resizable().aspectRatio(contentMode: .fill)
-                        } else {
-                            Color.clear
-                        }
-                    }
+                    CachedImage(url: u, maxPixel: size * 3, contentMode: .fill)
                 )
                 .frame(width: size, height: size)
                 .clipShape(Circle())
@@ -299,7 +360,7 @@ struct VideoCard: View {
             }
 
             HStack(alignment: .top, spacing: 12) {
-                if showAvatar { ChannelAvatar(spec: item.uploaderAvatar, size: 36) }
+                if showAvatar { ChannelAvatar(spec: item.uploaderAvatar, size: 36, initial: item.uploaderName ?? "") }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.displayTitle)
                         .font(NX.ar(14.5, .medium))

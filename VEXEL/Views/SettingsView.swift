@@ -17,13 +17,12 @@ struct SettingsView: View {
                     downloadsCard
                     languageCard
                     accentCard
-                    cleanFeedCard
                     aboutCard
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
                 .padding(.top, 12)
-                .padding(.bottom, NX.bottomPad)
+                .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
         }
@@ -113,26 +112,6 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .sheet(isPresented: $showDownloads) {
             DownloadsView()
-        }
-    }
-
-    // MARK: clean feed
-
-    private var cleanFeedCard: some View {
-        card(icon: "shield", title: TR("محتوى نضيف"),
-             subtitle: TR("الرئيسية تستبعد الشورتس والفيديوهات القصيرة")) {
-            Toggle(isOn: Binding(
-                get: { store.settings.cleanFeed },
-                set: { store.settings.cleanFeed = $0; store.persist() }
-            )) {
-                Text(TR("مفعّل"))
-                    .font(NX.ar(13.5, .semibold))
-                    .foregroundStyle(NX.text)
-            }
-            .tint(NX.accent)
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .nxGlassRounded(18, interactive: true)
         }
     }
 

@@ -40,7 +40,7 @@ struct HomeView: View {
                     }
                     content
                 }
-                .padding(.bottom, NX.bottomPad)
+                .padding(.bottom, NX.bottomPad + 24)
             }
             .id(reset)
             .scrollIndicators(.hidden)

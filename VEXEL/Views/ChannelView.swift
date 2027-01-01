@@ -46,7 +46,7 @@ struct ChannelView: View {
                             .padding(.top, 40)
                     }
                 }
-                .padding(.bottom, NX.bottomPad)
+                .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
         }

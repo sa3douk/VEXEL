@@ -23,7 +23,7 @@ struct DownloadsView: View {
                     }
                     .padding(.horizontal, NX.hpad)
                     .padding(.top, 12)
-                    .padding(.bottom, NX.bottomPad)
+                    .padding(.bottom, NX.bottomPad + 24)
                 }
                 .scrollIndicators(.hidden)
             }

@@ -505,7 +505,216 @@ extension DownloadManager {
         }
         export.outputURL = out
         export.outputFileType = .mp4
-        export.shouldOptimizeForNetworkUse = true
+        export.shouldOptimizeForNetworkUse = preset != AVAssetExportPresetPassthrough
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            export.exportAsynchronously {
+                if export.status == .completed {
+                    cont.resume()
+                } else {
+                    try? FileManager.default.removeItem(at: out)
+                    cont.resume(throwing: export.error ?? NSError(domain: "VEXEL", code: 3,
+                                                                  userInfo: [NSLocalizedDescriptionKey: "export failed"]))
+                }
+            }
+        }
+        return out
+    }
+
+    /// Moves a finished file into the downloads folder and records it, but only
+    /// after checking the file really plays: a half-written or unplayable file
+    /// would otherwise sit in Downloads as a video that does nothing.
+    private func finish(_ id: String, from temp: URL) {
+        let name = id + ".mp4"
+        let dest = folder.appendingPathComponent(name)
+        Task {
+            let asset = AVURLAsset(url: temp)
+            let playable = (try? await asset.load(.isPlayable)) ?? false
+            let seconds = ((try? await asset.load(.duration))?.seconds) ?? 0
+            let size = (try? FileManager.default.attributesOfItem(atPath: temp.path))?[.size] as? Int64 ?? 0
+            guard playable, seconds > 0.5, size > 4096 else {
+                try? FileManager.default.removeItem(at: temp)
+                fail(id, TR("الملف اللي نزل مش صالح — جرّب جودة أقل"))
+                return
+            }
+            try? FileManager.default.removeItem(at: dest)
+            do {
+                try FileManager.default.moveItem(at: temp, to: dest)
+            } catch {
+                fail(id, TR("فشل التنزيل"))
+                return
+            }
+            update(id) {
+                $0.state = .completed
+                $0.progress = 1
+                $0.fileName = name
+                $0.bytes = size
+                $0.total = size
+                $0.error = nil
+            }
+            jobs[id] = nil
+            speeds[id] = nil
+            resumeData[id] = nil
+            resumeData[id + "|audio"] = nil
+        }
+    }
+
+    private func cleanupTemps() {
+        try? FileManager.default.removeItem(at: tempFolder)
+    }
+}
+
+// MARK: - URLSession
+
+extension DownloadManager: URLSessionDownloadDelegate {
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
+                    didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
+                    totalBytesExpectedToWrite: Int64) {
+        guard let key = downloadTask.taskDescription else { return }
+        let id = key.replacingOccurrences(of: "|audio", with: "")
+        if key.hasSuffix("|audio") {
+            // the picture is already down: keep the bar where it is while the
+            // sound arrives, so it never jumps back
+            update(id) { if $0.state != .merging { $0.state = .merging } }
+            return
+        }
+        let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : 0
+
+        let now = Date()
+        if let last = lastSample[id], now.timeIntervalSince(last.at) > 0.4 {
+            let speed = Double(totalBytesWritten - last.bytes) / now.timeIntervalSince(last.at)
+            let measured = max(0, speed)
+            onMain { [weak self] in self?.speeds[id] = measured }
+            lastSample[id] = (totalBytesWritten, now)
+        } else if lastSample[id] == nil {
+            lastSample[id] = (totalBytesWritten, now)
+        }
+
+        update(id) {
+            $0.bytes = totalBytesWritten
+            if total > 0 { $0.total = total }
+            if $0.total > 0 {
+                // the server often sends no length: the picker's estimate is
+                // then the yardstick, held just under 100% until the file lands
+                $0.progress = min(0.99, Double(totalBytesWritten) / Double($0.total))
+            }
+            if $0.state != .downloading && $0.state != .merging { $0.state = .downloading }
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
+                    didFinishDownloadingTo location: URL) {
+        guard let key = downloadTask.taskDescription else { return }
+        let isAudio = key.hasSuffix("|audio")
+        let id = key.replacingOccurrences(of: "|audio", with: "")
+        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            fail(id, TR("السيرفر رفض التنزيل (\(http.statusCode))"))
+            return
+        }
+        let temp = tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))
+        do {
+            try FileManager.default.moveItem(at: location, to: temp)
+        } catch {
+            fail(id, TR("فشل التنزيل"))
+            return
+        }
+        tasks[key] = nil
+
+        if isAudio {
+            jobs[id]?.audioTemp = temp
+            merge(id)
+            return
+        }
+
+        if jobs[id]?.needsAudio == true {
+            jobs[id]?.videoTemp = temp
+            update(id) { $0.state = .merging; $0.progress = max($0.progress, 0.99) }
+            if let audio = jobs[id]?.audioRemote {
+                enqueue(id, url: audio, key: id + "|audio")
+            } else {
+                fail(id, TR("فشل التنزيل"))
+            }
+            return
+        }
+
+        finish(id, from: temp)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error, let key = task.taskDescription else { return }
+        let id = key.replacingOccurrences(of: "|audio", with: "")
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        if let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
+            resumeData[key] = data
+            update(id) { $0.state = .paused }
+        } else {
+            fail(id, error.localizedDescription)
+        }
+    }
+}
+
+// MARK: - muxing
+
+extension DownloadManager {
+    private func merge(_ id: String) {
+        guard let job = jobs[id], let videoURL = job.videoTemp, let audioURL = job.audioTemp else { return }
+        update(id) { $0.state = .merging }
+        Task {
+            do {
+                let out = try await Self.mux(video: videoURL, audio: audioURL)
+                try? FileManager.default.removeItem(at: videoURL)
+                try? FileManager.default.removeItem(at: audioURL)
+                finish(id, from: out)
+            } catch {
+                // merging failed: take YouTube's own single file with sound
+                if let u = await InnerTube.muxedURL(id) {
+                    jobs[id] = Job(needsAudio: false)
+                    enqueue(id, url: u, key: id)
+                    return
+                }
+                fail(id, TR("فشل التنزيل"))
+            }
+        }
+    }
+
+    /// Puts a video-only file and an audio-only file into one mp4.
+    static func mux(video: URL, audio: URL) async throws -> URL {
+        let composition = AVMutableComposition()
+        let vAsset = AVURLAsset(url: video)
+        let aAsset = AVURLAsset(url: audio)
+        let vTracks = try await vAsset.loadTracks(withMediaType: .video)
+        let aTracks = try await aAsset.loadTracks(withMediaType: .audio)
+        guard let vTrack = vTracks.first, let aTrack = aTracks.first else {
+            throw NSError(domain: "VEXEL", code: 1, userInfo: [NSLocalizedDescriptionKey: "no tracks"])
+        }
+        let vDuration = try await vAsset.load(.duration)
+        let aDuration = try await aAsset.load(.duration)
+        let duration = CMTimeMinimum(vDuration, aDuration)
+
+        if let target = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            try target.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: vTrack, at: .zero)
+            target.preferredTransform = try await vTrack.load(.preferredTransform)
+        }
+        if let target = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            try target.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: aTrack, at: .zero)
+        }
+
+        // passthrough keeps the original H.264 and AAC untouched, which is
+        // fast and cannot fail on a codec the device will not re-encode
+        if let out = try? await export(composition, preset: AVAssetExportPresetPassthrough) {
+            return out
+        }
+        return try await export(composition, preset: AVAssetExportPresetHighestQuality)
+    }
+
+    private static func export(_ composition: AVMutableComposition,
+                               preset: String) async throws -> URL {
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+        guard let export = AVAssetExportSession(asset: composition, presetName: preset) else {
+            throw NSError(domain: "VEXEL", code: 2, userInfo: [NSLocalizedDescriptionKey: "no exporter"])
+        }
+        export.outputURL = out
+        export.outputFileType = .mp4
+        export.shouldOptimizeForNetworkUse = preset != AVAssetExportPresetPassthrough
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
             export.exportAsynchronously {
                 if export.status == .completed {

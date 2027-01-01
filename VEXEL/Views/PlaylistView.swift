@@ -50,7 +50,7 @@ struct PlaylistView: View {
                         EmptyBox(icon: "playlist", title: TR("القائمة مش موجودة")).padding(.top, 40)
                     }
                 }
-                .padding(.bottom, NX.bottomPad)
+                .padding(.bottom, NX.bottomPad + 24)
             }
             .scrollIndicators(.hidden)
         }

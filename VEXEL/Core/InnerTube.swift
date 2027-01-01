@@ -591,6 +591,10 @@ enum InnerTube {
         if let avatar = r["channelThumbnailSupportedRenderers"]["channelThumbnailWithLinkRenderer"]["thumbnail"].thumbURL {
             item.uploaderAvatar = avatar
         }
+        // the home feed sends the channel picture here instead
+        if item.uploaderAvatar == nil, let avatar = r["channelThumbnail"].thumbURL {
+            item.uploaderAvatar = avatar
+        }
         let badges = r["badges"].array
         if !badges.isEmpty {
             item.isLive = badges.contains { ($0["metadataBadgeRenderer"]["style"].string ?? "").contains("LIVE") }
@@ -645,6 +649,9 @@ enum InnerTube {
         }
         if let avatar = meta["image"]["decoratedAvatarViewModel"]["avatar"]["avatarViewModel"]["image"]["sources"].array.first?["url"].string {
             item.uploaderAvatar = avatar.fixedURL
+        }
+        if item.uploaderAvatar == nil {
+            item.uploaderAvatar = meta.findAll("avatarViewModel").first?["image"]["sources"].array.first?["url"].string?.fixedURL
         }
         return item
     }

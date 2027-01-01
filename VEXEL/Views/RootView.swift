@@ -108,6 +108,17 @@ struct RootView: View {
                     }
                 }
             }
+            .background(
+                // DockBackdrop: content fades out before it reaches the bar instead of
+                // sliding visibly underneath it
+                LinearGradient(stops: [.init(color: NX.bg.opacity(0), location: 0),
+                                       .init(color: NX.bg.opacity(0.94), location: 0.42),
+                                       .init(color: NX.bg, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -34)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea(edges: .bottom)
+            )
         }
         .sheet(isPresented: $showDownloads) {
             DownloadsView()

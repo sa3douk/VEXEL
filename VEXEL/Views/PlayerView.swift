@@ -370,14 +370,6 @@ struct NXPlayer: View {
                     .buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
-                if let s = source {
-                    HStack(spacing: 5) {
-                        Circle().fill(NX.accent).frame(width: 5, height: 5)
-                        Text(s).font(NX.ar(10.5, .semibold)).foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 9).frame(height: 24)
-                    .nxGlassCapsule()
-                }
             }
             .padding(.horizontal, 12)
             .padding(.top, fullscreen ? 12 : max(8, topInset - 8))
