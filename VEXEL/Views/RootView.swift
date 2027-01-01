@@ -153,7 +153,7 @@ struct NXDock: View {
     var highlight: NXTab
 
     var body: some View {
-        NXGlassGroup(spacing: 6) { dockRow }
+        dockRow
     }
 
     private var dockRow: some View {
@@ -186,8 +186,16 @@ struct NXDock: View {
             }
         }
         .padding(6)
-        .nxGlassCapsule()
+        // the bar is drawn from one shape, so the shadow curves with its corners
         .clipShape(Capsule(style: .continuous))
+        .background {
+            let shape = Capsule(style: .continuous)
+            shape.fill(.ultraThinMaterial)
+                .overlay(shape.fill(Color(hex: 0x12141B).opacity(0.52)))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                .compositingGroup()
+                .shadow(color: Color.black.opacity(0.5), radius: 20, y: 10)
+        }
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
     }
