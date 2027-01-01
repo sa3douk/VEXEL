@@ -14,7 +14,7 @@ workflows:
       vars:
         SCREENS: "home search watch:demo01 quality downloads channel:UCphys subs settings"
         BUNDLE_ID: "com.sa3douk.vexel"
-        GITHUB_TOKEN: "$GITHUB_TOKEN"   # secure variable set once in the Codemagic UI
+        GITHUB_TOKEN:      # secure variable, set once in the Codemagic UI
     artifacts:
       - shots/**/*.png
       - VEXEL-unsigned.ipa
@@ -111,13 +111,27 @@ workflows:
         script: |
           set -e
           if [ -z "$GITHUB_TOKEN" ]; then
-            echo "GITHUB_TOKEN is not set in Codemagic, keeping the artifacts in Codemagic only"
+            echo "GITHUB_TOKEN is not set in Codemagic — artifacts stay in Codemagic only"
             exit 0
           fi
+          REPO="sa3douk/VEXEL"
           TAG="ci-$(date -u +%Y%m%d-%H%M%S)"
           (cd shots && zip -qry ../VEXEL-screenshots.zip .)
-          gh release create "$TAG" --repo sa3douk/VEXEL \
-            --title "VEXEL $TAG" --notes "Codemagic build $CM_BUILD_ID" || true
-          gh release upload "$TAG" VEXEL-unsigned.ipa VEXEL-screenshots.zip \
-            --repo sa3douk/VEXEL --clobber
+          REL=$(curl -s -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/releases" \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"VEXEL $TAG\",\"body\":\"Codemagic build $CM_BUILD_ID\"}" \
+            | jq -r '.id')
+          if [ -z "$REL" ] || [ "$REL" = "null" ]; then
+            echo "could not create the release — artifacts stay in Codemagic"
+            exit 0
+          fi
+          for f in VEXEL-unsigned.ipa VEXEL-screenshots.zip; do
+            curl -s -X POST \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@$f" \
+              "https://uploads.github.com/repos/$REPO/releases/$REL/assets?name=$f" > /dev/null
+          done
           echo "released as $TAG"
