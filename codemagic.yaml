@@ -14,7 +14,6 @@ workflows:
       vars:
         SCREENS: "home search watch:demo01 quality downloads channel:UCphys subs settings"
         BUNDLE_ID: "com.sa3douk.vexel"
-        GITHUB_TOKEN:      # secure variable, set once in the Codemagic UI
     artifacts:
       - shots/**/*.png
       - VEXEL-unsigned.ipa
