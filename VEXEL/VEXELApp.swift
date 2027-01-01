@@ -22,6 +22,8 @@ struct VEXELApp: App {
                 }
             }
             .preferredColorScheme(.dark)
+            // the app draws its own chrome: no clock, wifi or battery strip
+            .statusBarHidden(true)
             .onAppear {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) {
                     withAnimation(.easeOut(duration: 0.55)) { booted = true }

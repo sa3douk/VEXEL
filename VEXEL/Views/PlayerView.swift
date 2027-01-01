@@ -272,7 +272,6 @@ struct NXPlayer: View {
         .frame(maxWidth: fullscreen ? .infinity : nil, maxHeight: fullscreen ? .infinity : nil)
         .background(Color.black)
         .ignoresSafeArea(fullscreen ? .all : [])
-        .statusBar(hidden: fullscreen)
         .onAppear {
             if let u = url { host.load(u, autoplay: autoplay) }
             scheduleHide()
