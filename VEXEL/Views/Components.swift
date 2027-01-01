@@ -229,12 +229,17 @@ struct NXTopBar: View {
                 Spacer(minLength: 8)
                 iconButton("search", action: onSearch)
             case .titled(let title):
-                Button { onBack?() } label: {
-                    NXIcon(name: "back", size: 22, color: NX.text)
-                        .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
-                        .frame(width: 40, height: 40)
+                // no back arrow on a screen that has nothing behind it
+                if let onBack {
+                    Button { onBack() } label: {
+                        NXIcon(name: "back", size: 22, color: NX.text)
+                            .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
+                            .frame(width: 40, height: 40)
+                    }
+                    .buttonStyle(Pressable(scale: 0.92))
+                } else {
+                    Color.clear.frame(width: 40, height: 40)
                 }
-                .buttonStyle(Pressable(scale: 0.92))
                 Spacer(minLength: 0)
                 Text(title)
                     .font(NX.ar(15, .semibold))
