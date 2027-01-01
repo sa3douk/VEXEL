@@ -406,3 +406,84 @@ enum StreamResolver {
         return Int(q.prefix { $0.isNumber }) ?? 0
     }
 }
+
+// MARK: - Captions
+
+struct CaptionCue: Hashable {
+    let start: Double
+    let end: Double
+    let text: String
+}
+
+/// Loads a video's caption track from YouTube and answers "what is said now".
+/// Translation is the same track with a target language added.
+final class CaptionStore: ObservableObject {
+    static let shared = CaptionStore()
+
+    @Published private(set) var cues: [CaptionCue] = []
+    @Published private(set) var loading = false
+    @Published private(set) var label: String?
+    @Published var enabled = false
+
+    private var key = ""
+
+    func text(at seconds: Double) -> String? {
+        guard !cues.isEmpty else { return nil }
+        var lo = 0, hi = cues.count - 1
+        while lo <= hi {
+            let mid = (lo + hi) / 2
+            let cue = cues[mid]
+            if seconds < cue.start { hi = mid - 1 }
+            else if seconds >= cue.end { lo = mid + 1 }
+            else { return cue.text }
+        }
+        return nil
+    }
+
+    func reset() {
+        cues = []
+        enabled = false
+        label = nil
+        key = ""
+    }
+
+    func load(base: String, language: String?, name: String) async {
+        guard var url = URL(string: base) else { return }
+        let stamp = base + (language ?? "") + name
+        if stamp == key, !cues.isEmpty { return }
+        loading = true
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        var items = parts?.queryItems ?? []
+        items.removeAll { $0.name == "fmt" || $0.name == "tlang" }
+        items.append(URLQueryItem(name: "fmt", value: "json3"))
+        if let language { items.append(URLQueryItem(name: "tlang", value: language)) }
+        parts?.queryItems = items
+        if let built = parts?.url { url = built }
+
+        let data = (try? await URLSession.shared.data(from: url))?.0
+        var parsed: [CaptionCue] = []
+        if let data,
+           let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let events = root["events"] as? [[String: Any]] {
+            for e in events {
+                let start = (e["tStartMs"] as? Double) ?? Double(e["tStartMs"] as? Int ?? 0)
+                let dur = (e["dDurationMs"] as? Double) ?? Double(e["dDurationMs"] as? Int ?? 0)
+                guard dur > 0 else { continue }
+                let text = (e["segs"] as? [[String: Any]] ?? [])
+                    .compactMap { $0["utf8"] as? String }
+                    .joined()
+                    .replacingOccurrences(of: "\n", with: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty else { continue }
+                parsed.append(CaptionCue(start: start / 1000, end: (start + dur) / 1000, text: text))
+            }
+        }
+        await MainActor.run {
+            self.cues = parsed
+            self.loading = false
+            self.label = name
+            self.key = stamp
+            if !parsed.isEmpty { self.enabled = true }
+        }
+    }
+}

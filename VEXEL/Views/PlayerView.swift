@@ -184,6 +184,7 @@ struct PlayerLayerView: UIViewRepresentable {
     func makeUIView(context: Context) -> PlayerUIView {
         let v = PlayerUIView()
         v.attach(host.player)
+        PlayerUIView.current = v
         return v
     }
 
@@ -196,11 +197,31 @@ struct PlayerLayerView: UIViewRepresentable {
 }
 
 final class PlayerUIView: UIView {
+    /// The player on screen, so the picture-in-picture button can reach it.
+    static weak var current: PlayerUIView?
+
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 
+    private var pip: AVPictureInPictureController?
+
     func attach(_ player: AVPlayer) {
         if playerLayer.player !== player { playerLayer.player = player }
+        if pip == nil, AVPictureInPictureController.isPictureInPictureSupported() {
+            pip = AVPictureInPictureController(playerLayer: playerLayer)
+        }
+    }
+
+    var pipPossible: Bool { pip?.isPictureInPicturePossible ?? false }
+    var pipActive: Bool { pip?.isPictureInPictureActive ?? false }
+
+    func togglePiP() {
+        guard let pip else { return }
+        if pip.isPictureInPictureActive {
+            pip.stopPictureInPicture()
+        } else if pip.isPictureInPicturePossible {
+            pip.startPictureInPicture()
+        }
     }
 
     override init(frame: CGRect) {
@@ -230,6 +251,9 @@ struct NXPlayer: View {
     var onNext: (() -> Void)? = nil
     var onRetry: (() -> Void)? = nil
     var loadingStream: Bool = false
+    var tracks: [PipedSubtitle] = []
+
+    @ObservedObject private var captions = CaptionStore.shared
 
     @State private var controlsVisible = true
     @State private var hideWork: DispatchWorkItem?
@@ -272,6 +296,23 @@ struct NXPlayer: View {
                 .padding(.horizontal, 26)
                 .allowsHitTesting(false)
                 .id(r.id)
+            }
+
+            if captions.enabled, let line = captions.text(at: displayProgress * totalDuration) {
+                VStack {
+                    Spacer(minLength: 0)
+                    Text(line)
+                        .font(NX.ar(14, .semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.62))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, controlsVisible ? 96 : 24)
+                }
+                .allowsHitTesting(false)
             }
 
             if host.buffering {
@@ -408,6 +449,39 @@ struct NXPlayer: View {
             .windows.first?.safeAreaInsets.top ?? 0
     }
 
+    private var captionMenu: some View {
+        Menu {
+            if tracks.isEmpty {
+                Text(TR("الفيديو ده مفيهوش ترجمة"))
+            } else {
+                Button(captions.enabled ? TR("إيقاف الترجمة") : TR("تشغيل الترجمة")) {
+                    captions.enabled.toggle()
+                }
+                Section(TR("اللغة")) {
+                    ForEach(Array(tracks.enumerated()), id: \.offset) { _, t in
+                        Button(t.name ?? t.code ?? "") {
+                            Task { await captions.load(base: t.url ?? "", language: nil, name: t.name ?? "") }
+                        }
+                    }
+                }
+                Section(TR("ترجمة")) {
+                    Button(TR("عربي")) { translateCaptions(to: "ar") }
+                    Button("English") { translateCaptions(to: "en") }
+                }
+            }
+        } label: {
+            NXIcon(name: "cc", size: 20, color: captions.enabled ? NX.accent : .white)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private func translateCaptions(to code: String) {
+        guard let base = tracks.first(where: { $0.code != code })?.url ?? tracks.first?.url else { return }
+        let name = code == "ar" ? TR("عربي") : "English"
+        Task { await captions.load(base: base, language: code, name: name) }
+    }
+
     private var bottomBar: some View {
         VStack(spacing: 6) {
             scrubber
@@ -427,8 +501,12 @@ struct NXPlayer: View {
 
                 Spacer(minLength: 0)
 
+                captionMenu
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
+                controlButton("cast", size: 19) {
+                    PlayerUIView.current?.togglePiP()
+                }
                 controlButton("full", size: 20, rotation: fullscreen ? 180 : 0) {
                     fullscreen.toggle()
                 }
