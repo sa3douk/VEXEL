@@ -95,6 +95,25 @@ struct Avatar: View {
 struct ChannelAvatar: View {
     let spec: String?
     var size: CGFloat = 36
+    var initial: String = ""
+
+    private var fallbackLetter: String {
+        if !initial.isEmpty { return String(initial.prefix(1)).uppercased() }
+        return Loc.shared.isRTL ? "ق" : "C"
+    }
+
+    private var fallbackCircle: some View {
+        Circle()
+            .fill(LinearGradient(colors: [Color(hex: 0xA8C6F0), Color(hex: 0x6E93C8)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(
+                Text(fallbackLetter)
+                    .font(NX.ar(size * 0.42, .semibold))
+                    .foregroundStyle(Color(hex: 0x0C0E12))
+                    .lineLimit(1)
+            )
+    }
+
     var body: some View {
         if let s = spec, s.hasPrefix("letter:") {
             let p = s.split(separator: ":", omittingEmptySubsequences: false)
@@ -110,8 +129,23 @@ struct ChannelAvatar: View {
                         .foregroundStyle(Color(hex: 0x0C0E12))
                         .lineLimit(1)
                 )
+        } else if let raw = spec, !raw.isEmpty, let u = URL(string: raw) {
+            // a letter sits behind the image, so a slow or failed load is never
+            // an endless spinner
+            fallbackCircle
+                .overlay(
+                    AsyncImage(url: u) { phase in
+                        if let img = phase.image {
+                            img.resizable().aspectRatio(contentMode: .fill)
+                        } else {
+                            Color.clear
+                        }
+                    }
+                )
+                .frame(width: size, height: size)
+                .clipShape(Circle())
         } else {
-            Avatar(url: URL(string: spec ?? ""), size: size)
+            fallbackCircle.frame(width: size, height: size)
         }
     }
 }
@@ -146,7 +180,11 @@ struct NXTopBar: View {
                     .foregroundStyle(NX.text)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                iconButton("more", action: onMore)
+                if onMore != nil {
+                    iconButton("more", action: onMore)
+                } else {
+                    Color.clear.frame(width: 40, height: 40)
+                }
             }
         }
         .padding(.horizontal, 12)

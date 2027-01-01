@@ -11,13 +11,10 @@ struct SubscriptionsView: View {
             HStack(spacing: 4) {
                 Spacer(minLength: 0)
                 Text(TR("قنوات"))
-                    .font(NX.ar(15, .semibold))
+                    .font(NX.ar(19, .bold))
                     .foregroundStyle(NX.text)
                 Spacer(minLength: 0)
-                Button { onSettings?() } label: {
-                    ChannelAvatar(spec: "letter:\(Loc.shared.isRTL ? "س" : "S"):F3F5F8:A8C6F0", size: 30)
-                }
-                .buttonStyle(Pressable(scale: 0.94))
+                Color.clear.frame(width: 40, height: 40)
             }
             .padding(.horizontal, 12)
             .padding(.top, 2)

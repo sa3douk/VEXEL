@@ -17,6 +17,7 @@ struct SettingsView: View {
                     downloadsCard
                     languageCard
                     accentCard
+                    cleanFeedCard
                     aboutCard
                     githubCard
                 }
@@ -115,6 +116,26 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: clean feed
+
+    private var cleanFeedCard: some View {
+        card(icon: "shield", title: TR("محتوى نضيف"),
+             subtitle: TR("الرئيسية تستبعد الشورتس والفيديوهات القصيرة")) {
+            Toggle(isOn: Binding(
+                get: { store.settings.cleanFeed },
+                set: { store.settings.cleanFeed = $0; store.persist() }
+            )) {
+                Text(TR("مفعّل"))
+                    .font(NX.ar(13.5, .semibold))
+                    .foregroundStyle(NX.text)
+            }
+            .tint(NX.accent)
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .nxGlassRounded(18, interactive: true)
+        }
+    }
+
     // MARK: accent
 
     private var accentCard: some View {
@@ -173,22 +194,41 @@ struct SettingsView: View {
     // MARK: github
 
     private var githubCard: some View {
-        Link(destination: URL(string: "https://github.com/sa3douk")!) {
-            HStack(spacing: 10) {
-                GitHubMark(size: 17, color: NX.text)
-                Text("Github Repo")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(NX.text)
-                    .environment(\.layoutDirection, .leftToRight)
-                Spacer(minLength: 0)
-                NXIcon(name: "back", size: 12, color: NX.text2)
-                    .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+        VStack(spacing: 8) {
+            Link(destination: URL(string: "https://github.com/sa3douk/VEXEL")!) {
+                HStack(spacing: 10) {
+                    GitHubMark(size: 17, color: NX.text)
+                    Text("Github Repo")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(NX.text)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Spacer(minLength: 0)
+                    NXIcon(name: "back", size: 12, color: NX.text2)
+                        .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .nxGlassRounded(18, interactive: true)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .nxGlassRounded(18, interactive: true)
+            .buttonStyle(.plain)
+
+            Link(destination: URL(string: "https://github.com/sa3douk")!) {
+                HStack(spacing: 10) {
+                    GitHubMark(size: 17, color: NX.text)
+                    Text("Github Profile")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(NX.text)
+                        .environment(\.layoutDirection, .leftToRight)
+                    Spacer(minLength: 0)
+                    NXIcon(name: "back", size: 12, color: NX.text2)
+                        .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 52)
+                .nxGlassRounded(18, interactive: true)
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: pieces

@@ -1,6 +1,18 @@
 import SwiftUI
 
 struct HomeView: View {
+    /// Keeps the default feed away from shorts, bait and reaction clips: only
+    /// real-length videos, and nothing whose title or channel is on the list.
+    static func clean(_ items: [PipedVideoItem]) -> [PipedVideoItem] {
+        let blocked = ["shorts", "tiktok", "prank", "dance", "wedding", "makeup",
+                       "fashion", "try on", "haul", "vlog", "reaction", "edit"]
+        return items.filter { item in
+            if let d = item.duration, d > 0, d < 90 { return false }
+            let hay = ((item.title ?? "") + " " + (item.uploaderName ?? "")).lowercased()
+            return !blocked.contains { hay.contains($0) }
+        }
+    }
+
     var onSearch: (() -> Void)? = nil
     var onSettings: (() -> Void)? = nil
     @EnvironmentObject private var store: AppStore
@@ -167,7 +179,9 @@ struct HomeView: View {
         error = nil
         do {
             if activeChip == 0 {
-                items = try await API.home(region: store.settings.region)
+                var feed = try await API.home(region: store.settings.region)
+                if store.settings.cleanFeed { feed = HomeView.clean(feed) }
+                items = feed
             } else {
                 let page = try await API.search(chips[activeChip], region: store.settings.region)
                 items = page.items.filter { !$0.isChannel }

@@ -166,7 +166,7 @@ struct NXDock: View {
                 let on = (t == highlight)
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = t }
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { selection = t }
                 } label: {
                     VStack(spacing: 3) {
                         NXIcon(name: t.icon, size: 24, color: on ? NX.accent : NX.text.opacity(0.62))

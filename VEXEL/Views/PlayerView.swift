@@ -27,6 +27,7 @@ final class PlayerHost: ObservableObject {
     private var statusObservation: NSKeyValueObservation?
     private var timeControlObservation: NSKeyValueObservation?
     private var loadedURL: URL?
+    private var lastSeekAt = Date.distantPast
 
     init() {
         player.actionAtItemEnd = .pause
@@ -46,26 +47,35 @@ final class PlayerHost: ObservableObject {
         if autoplay { play() }
     }
 
+    private var lastPublish = Date.distantPast
+
     func attachObservers(_ item: AVPlayerItem) {
         detachObservers()
+        // twice a second is plenty for a scrubber, and every publish redraws
+        // the player: publishing per frame was what made it feel heavy
         timeObserver = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main
+            forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
             guard let self = self else { return }
             let total = self.player.currentItem?.duration.seconds ?? 0
-            if total.isFinite, total > 0 {
-                self.duration = total
-                let value = time.seconds / total
-                if !value.isNaN { self.progress = min(1, max(0, value)) }
-                self.onProgress?(self.progress)
-            }
+            guard total.isFinite, total > 0 else { return }
+            self.duration = total
+            let value = time.seconds / total
+            guard !value.isNaN else { return }
+            let clamped = min(1, max(0, value))
+            guard abs(clamped - self.progress) > 0.0005 else { return }
+            self.progress = clamped
+            self.onProgress?(clamped)
         }
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
         ) { [weak self] _ in
-            self?.isPlaying = false
-            self?.progress = 1
-            self?.onEnded?()
+            guard let self = self else { return }
+            // dragging the scrubber to the end must not start the next video
+            guard Date().timeIntervalSince(self.lastSeekAt) > 1.2 else { return }
+            self.isPlaying = false
+            self.progress = 1
+            self.onEnded?()
         }
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
@@ -130,6 +140,7 @@ final class PlayerHost: ObservableObject {
 
     func seek(to seconds: Double) {
         guard seconds.isFinite else { return }
+        lastSeekAt = Date()
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
                     toleranceBefore: .zero, toleranceAfter: .zero)
         if duration > 0 { progress = min(1, max(0, seconds / duration)) }
@@ -176,8 +187,11 @@ struct PlayerLayerView: UIViewRepresentable {
         return v
     }
 
+    var fill: Bool = false
+
     func updateUIView(_ uiView: PlayerUIView, context: Context) {
         uiView.attach(host.player)
+        uiView.playerLayer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
     }
 }
 
@@ -223,7 +237,7 @@ struct NXPlayer: View {
         ZStack {
             Color.black
             if url != nil {
-                PlayerLayerView(host: host)
+                PlayerLayerView(host: host, fill: fullscreen)
             } else {
                 RemoteImage(url: poster, radius: 0)
                     .opacity(0.95)

@@ -7,7 +7,9 @@ struct WatchView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var downloads = DownloadManager.shared
 
-    @StateObject private var host = PlayerHost()
+    // not a StateObject on purpose: a reference the player observes on its
+    // own, so the screen around it is not rebuilt four times a second
+    @State private var host = PlayerHost()
     @State private var info: PipedStreamInfo?
     @State private var stream: ResolvedStream?
     @State private var loading = true
@@ -51,6 +53,13 @@ struct WatchView: View {
             .padding(.bottom, NX.bottomPad + 56)
         }
         .scrollIndicators(.hidden)
+        // a right swipe is the back button; a left swipe does nothing at all
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { v in
+                    if v.translation.width > 60, abs(v.translation.height) < 50 { dismiss() }
+                }
+        )
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: Binding(
             get: { showQuality && qualityTarget != nil },

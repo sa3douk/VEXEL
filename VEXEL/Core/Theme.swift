@@ -345,12 +345,23 @@ final class NXTheme: ObservableObject {
     ]
 
     private static let key = "nx.accent"
+    private static let migrateKey = "nx.accent.greenDefault"
+    static let defaultHex: UInt32 = 0x22C55E      // green
 
     @Published private(set) var accentHex: UInt32
 
     private init() {
         let stored = UserDefaults.standard.integer(forKey: NXTheme.key)
-        accentHex = stored == 0 ? 0xFF0000 : UInt32(stored)
+        // one-time: builds before this one shipped pink as the stored default
+        if UserDefaults.standard.bool(forKey: NXTheme.migrateKey) == false {
+            if stored == 0 || UInt32(stored) == 0xEC4899 {
+                UserDefaults.standard.set(Int(NXTheme.defaultHex), forKey: NXTheme.key)
+            }
+            UserDefaults.standard.set(true, forKey: NXTheme.migrateKey)
+            accentHex = UInt32(UserDefaults.standard.integer(forKey: NXTheme.key))
+            return
+        }
+        accentHex = stored == 0 ? NXTheme.defaultHex : UInt32(stored)
     }
 
     var accent: Color { Color(hex: accentHex) }

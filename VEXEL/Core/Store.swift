@@ -8,6 +8,7 @@ struct NXSettings: Codable, Equatable {
     var backgroundAudio: Bool = true
     var customInstance: String = ""
     var showComments: Bool = true
+    var cleanFeed: Bool = true
 }
 
 final class AppStore: ObservableObject {

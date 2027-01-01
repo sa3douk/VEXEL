@@ -78,9 +78,10 @@ struct ChannelView: View {
     /// subscribe row has a line of its own — the YouTube arrangement.
     private func banner(_ c: PipedChannel) -> some View {
         ZStack {
-            Color.white.opacity(0.06)
+            LinearGradient(colors: [Color(hex: 0x1B1E2A), Color(hex: 0x0E1016)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
             if let b = c.bannerUrl, let u = URL(string: b) {
-                RemoteImage(url: u, radius: 0).opacity(0.8)
+                RemoteImage(url: u, radius: 0).opacity(0.85)
             }
             LinearGradient(colors: [NX.bg.opacity(0.0), NX.bg.opacity(0.5)],
                            startPoint: .top, endPoint: .bottom)
