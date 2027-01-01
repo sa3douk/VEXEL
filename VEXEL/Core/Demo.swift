@@ -40,7 +40,25 @@ enum Demo {
             default: return ("F0B8B8", "C86E6E")
             }
         }
-        var avatarSpec: String { "letter:\(letter):\(colors.0):\(colors.1)" }
+        /// Latin initial used while the interface runs in English
+        var letterEn: String {
+            switch id {
+            case "UCphys": return "P"
+            case "UCquran": return "Q"
+            case "UCkitchen": return "O"
+            case "UCkora": return "E"
+            case "UCtech": return "T"
+            case "UChist": return "H"
+            case "UCcalli": return "A"
+            case "UCstudy": return "S"
+            case "UCdev": return "D"
+            default: return "L"
+            }
+        }
+        var avatarSpec: String {
+            let l = Loc.shared.isRTL ? letter : letterEn
+            return "letter:\(l):\(colors.0):\(colors.1)"
+        }
         /// prototype: number of new videos shown as a badge on the subscriptions strip
         var n: Int {
             switch id {

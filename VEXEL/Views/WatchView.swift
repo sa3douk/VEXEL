@@ -348,12 +348,7 @@ struct WatchView: View {
         }
     }
 
-    private func fileSize(_ bytes: Int64) -> String {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useMB, .useGB]
-        return f.string(fromByteCount: bytes)
-    }
+    private func fileSize(_ bytes: Int64) -> String { Fmt.bytes(bytes) }
 
     /// Autoplay: the next related video replaces this one in place, so the
     /// back button still returns to where the user came from.

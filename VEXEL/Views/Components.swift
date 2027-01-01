@@ -98,7 +98,7 @@ struct ChannelAvatar: View {
     var body: some View {
         if let s = spec, s.hasPrefix("letter:") {
             let p = s.split(separator: ":", omittingEmptySubsequences: false)
-            let letter = p.count > 1 ? String(p[1]) : "ن"
+            let letter = p.count > 1 ? String(p[1]) : (Loc.shared.isRTL ? "ن" : "V")
             let c0 = p.count > 2 ? Color(hexString: String(p[2])) : NX.accent
             let c1 = p.count > 3 ? Color(hexString: String(p[3])) : NX.accent
             Circle()
@@ -299,8 +299,8 @@ struct VideoRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             ZStack(alignment: .bottomTrailing) {
-                RemoteImage(url: item.thumbURL, radius: 8)
-                    .frame(width: 140, height: 79)
+                RemoteImage(url: item.thumbURL, radius: 10)
+                    .frame(width: 160, height: 90)
                     .clipped()
                 if let d = item.duration, d > 0 {
                     Text(durationText(d))
@@ -314,7 +314,7 @@ struct VideoRow: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.displayTitle)
-                    .font(NX.ar(14, .semibold))
+                    .font(NX.ar(15, .semibold))
                     .foregroundStyle(NX.text)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -335,7 +335,7 @@ struct VideoRow: View {
                 .font(NX.ar(12))
                 .lineLimit(1)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             NXIcon(name: "more", size: 18, color: NX.text3)
                 .frame(width: 30, height: 30)
         }
@@ -351,10 +351,11 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(text)
-                .font(NX.ar(13, selected ? .semibold : .medium))
+                .font(NX.ar(15, selected ? .semibold : .medium))
                 .foregroundStyle(selected ? NX.chipInk : NX.text)
-                .frame(height: 34)
-                .padding(.horizontal, 14)
+                .lineLimit(1)
+                .frame(height: 36)
+                .padding(.horizontal, 16)
                 .nxGlassCapsule(tint: selected ? Color.white.opacity(0.62) : nil, interactive: true)
         }
         .buttonStyle(Pressable(scale: 0.96))

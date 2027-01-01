@@ -15,7 +15,7 @@ struct SubscriptionsView: View {
                     .foregroundStyle(NX.text)
                 Spacer(minLength: 0)
                 Button { onSettings?() } label: {
-                    ChannelAvatar(spec: "letter:س:F3F5F8:A8C6F0", size: 30)
+                    ChannelAvatar(spec: "letter:\(Loc.shared.isRTL ? "س" : "S"):F3F5F8:A8C6F0", size: 30)
                 }
                 .buttonStyle(Pressable(scale: 0.94))
             }
@@ -66,7 +66,7 @@ struct SubscriptionsView: View {
             NXIcon(name: "search", size: 17, color: NX.text3)
             TextField("", text: $channelQuery,
                       prompt: Text(TR("ابحث عن قناة")).foregroundColor(NX.text3))
-                .font(NX.ar(14))
+                .font(NX.ar(16))
                 .foregroundStyle(NX.text)
         }
         .padding(.horizontal, 16)

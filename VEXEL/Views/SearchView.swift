@@ -68,7 +68,7 @@ struct SearchView: View {
                           prompt: Text(TR("ابحث في VEXEL")).foregroundColor(NX.text3))
                     .focused($focused)
                     .submitLabel(.search)
-                    .font(NX.ar(14))
+                    .font(NX.ar(16))
                     .foregroundStyle(NX.text)
                     .onSubmit { Task { await search() } }
             }
@@ -95,27 +95,24 @@ struct SearchView: View {
     private var iconChipRow: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 18) {
+                HStack(spacing: 8) {
                     ForEach(Array(exploreChips.enumerated()), id: \.offset) { i, c in
                         Button { exploreFilter = i } label: {
-                            VStack(spacing: 6) {
-                                HStack(spacing: 6) {
-                                    NXIcon(name: c.1, size: 15, color: exploreFilter == i ? NX.ink : NX.text2)
-                                    Text(c.0)
-                                        .font(NX.ar(13, exploreFilter == i ? .semibold : .medium))
-                                        .foregroundStyle(exploreFilter == i ? NX.ink : NX.text2)
+                            Text(c.0)
+                                .font(NX.ar(15, exploreFilter == i ? .semibold : .medium))
+                                .foregroundStyle(exploreFilter == i ? NX.chipInk : NX.text)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(height: 36)
+                                .padding(.horizontal, 16)
+                                .background {
+                                    if exploreFilter == i {
+                                        Capsule().fill(NX.accent)
+                                    } else {
+                                        Capsule().fill(Color.white.opacity(0.10))
+                                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                                    }
                                 }
-                                Capsule()
-                                    .fill(exploreFilter == i ? NX.accent : .clear)
-                                    .frame(height: 3)
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background {
-                                if exploreFilter == i {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NX.accent)
-                                }
-                            }
                         }
                         .buttonStyle(Pressable(scale: 0.96))
                         .id(i)
@@ -126,8 +123,8 @@ struct SearchView: View {
             .onAppear { DispatchQueue.main.async { proxy.scrollTo(0, anchor: .leading) } }
             .onChange(of: loc.layout) { _ in DispatchQueue.main.async { proxy.scrollTo(0, anchor: .leading) } }
         }
-        .padding(.top, 6)
-        .padding(.bottom, 4)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
     private var exploreChips: [(String, String)] {

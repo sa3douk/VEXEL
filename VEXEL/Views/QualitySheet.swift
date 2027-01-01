@@ -28,8 +28,10 @@ struct QualitySheet: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.top, 4)
+                    .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                .frame(maxHeight: .infinity)
             }
             Button(action: onCancel) {
                 Text(TR("إلغاء"))
@@ -42,7 +44,7 @@ struct QualitySheet: View {
             }
             .buttonStyle(Pressable(scale: 0.98))
             .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.top, 10)
             .padding(.bottom, 18)
         }
         .background(AmbientBackground())
@@ -79,17 +81,19 @@ struct QualitySheet: View {
             onPick(option)
         } label: {
             HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(Color.white.opacity(0.10))
-                    Text(shortLabel(option))
-                        .font(NX.latin(11, .semibold))
-                        .foregroundStyle(NX.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 3)
+                ZStack(alignment: .bottomTrailing) {
+                    RemoteImage(url: thumbURL, radius: 8)
+                        .frame(width: 64, height: 36)
+                        .clipped()
+                    Text(option.label)
+                        .font(NX.latin(9.5, .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .background(Capsule().fill(Color(hex: 0x0A0B0D).opacity(0.72)))
+                        .padding(3)
                 }
-                .frame(width: 34, height: 34)
+                .frame(width: 64, height: 36)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.label)
@@ -110,18 +114,12 @@ struct QualitySheet: View {
         .buttonStyle(Pressable(scale: 0.99))
     }
 
-    private func shortLabel(_ option: DownloadOption) -> String {
-        switch option.height {
-        case 2160: return "4K"
-        case 1440: return "1440"
-        default: return "\(option.height)"
-        }
+    /// the open video's own still, so the picker reads at a glance
+    private var thumbURL: URL? {
+        if let t = info.thumbnailUrl, t.hasPrefix("asset:") { return URL(string: t) }
+        if let t = info.thumbnailUrl, let u = URL(string: t) { return u }
+        return URL(string: "https://i.ytimg.com/vi/\(videoID)/hqdefault.jpg")
     }
 
-    private func fileSize(_ bytes: Int64) -> String {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useMB, .useGB]
-        return f.string(fromByteCount: bytes)
-    }
+    private func fileSize(_ bytes: Int64) -> String { Fmt.bytes(bytes) }
 }

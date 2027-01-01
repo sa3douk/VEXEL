@@ -29,6 +29,49 @@ enum AppLang: String, CaseIterable, Identifiable {
     var isRTL: Bool { self == .ar || self == .ur || self == .fa }
 }
 
+/// Numbers, sizes and speeds in the language the interface is running in, so an
+/// English screen never shows Arabic-Indic digits or Arabic units.
+enum Fmt {
+    static var isArabic: Bool { Loc.shared.lang == .ar }
+    static var locale: Locale { Locale(identifier: isArabic ? "ar_EG" : "en_US") }
+
+    static func bytes(_ b: Int64) -> String {
+        guard b > 0 else { return "—" }
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        f.allowedUnits = [.useMB, .useGB]
+        f.locale = locale
+        return f.string(fromByteCount: b)
+    }
+
+    static func speed(_ bytesPerSecond: Double) -> String {
+        guard bytesPerSecond > 0 else { return "" }
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        f.allowedUnits = [.useKB, .useMB]
+        f.locale = locale
+        return f.string(fromByteCount: Int64(bytesPerSecond)) + (isArabic ? "/ث" : "/s")
+    }
+
+    static func percent(_ p: Double) -> String {
+        plain(Int((p * 100).rounded())) + "%"
+    }
+
+    static func plain(_ n: Int) -> String {
+        let western = String(n)
+        guard isArabic else { return western }
+        return String(western.map { ch -> Character in
+            guard let d = ch.wholeNumberValue, ch.isNumber else { return ch }
+            return Array(Loc.arabicIndic)[d]
+        })
+    }
+
+    static func eta(_ seconds: Int) -> String {
+        if seconds < 60 { return plain(max(1, seconds)) + (isArabic ? " ث" : "s") }
+        return plain(seconds / 60) + (isArabic ? " د" : "m")
+    }
+}
+
 /// Two languages, one lookup table. The Arabic string is the key, so the code
 /// reads in the language the design was written in.
 final class Loc: ObservableObject {
@@ -349,7 +392,25 @@ final class Loc: ObservableObject {
         "السيرفر رافض الطلب (حماية يوتيوب). جرّب سيرفر تاني من الإعدادات.": "The server refused the request (YouTube protection). Try another server in Settings.",
         "رد غير معروف من السيرفر": "Unexpected response from the server",
         "البيانات وصلت بشكل غير متوقع": "The data arrived in an unexpected shape",
-        "YouTube مباشر": "YouTube direct"
+        "YouTube مباشر": "YouTube direct",
+        "إلغاء": "Cancel",
+        "اختيار الجودة": "Pick a quality",
+        "اختر الجودة · الحجم تقريبي": "Pick a quality · size is approximate",
+        "اختار الجودة · الحجم تقريبي": "Pick a quality · size is approximate",
+        "تنزيل الفيديو": "Download video",
+        "ملف واحد · أسرع تنزيل": "Single file · fastest download",
+        "صورة + صوت · تنزيل ودمج": "Video + audio · download and merge",
+        "القنوات": "Channels",
+        "المباشر": "Live",
+        "الاتصال اتقطع — جرّب تنزيله تاني من شاشة المشاهدة": "The connection dropped — try downloading it again from the watch screen",
+        "تفسير سورة الكهف": "Surah Al-Kahf tafsir",
+        "فيزياء حديثة": "Modern physics",
+        "مراجعة تفاضل": "Calculus revision",
+        "لابتوب برمجة": "Programming laptop",
+        "يوتيوب مباشر": "YouTube direct",
+        "الجودة": "Quality",
+        "اختر الجودة": "Pick a quality",
+        "الحجم": "Size",
     ]
 }
 

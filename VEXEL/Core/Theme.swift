@@ -35,10 +35,10 @@ enum NX {
     // layout
     static let hpad: CGFloat      = 16
     static let feedGap: CGFloat   = 26
-    static let bottomPad: CGFloat = 172
+    static let bottomPad: CGFloat = 206
     static let topBarH: CGFloat   = 58
     static let dockH: CGFloat     = 66
-    static let dockItemH: CGFloat = 50
+    static let dockItemH: CGFloat = 49
     static let iconBtn: CGFloat   = 38
 
     // motion

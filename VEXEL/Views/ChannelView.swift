@@ -72,75 +72,81 @@ struct ChannelView: View {
         .padding(.bottom, 24)
     }
 
+    /// Banner on its own; the avatar sits half on it, half below, and the
+    /// subscribe row has a line of its own — the YouTube arrangement.
     private func banner(_ c: PipedChannel) -> some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack {
             Color.white.opacity(0.06)
             if let b = c.bannerUrl, let u = URL(string: b) {
-                RemoteImage(url: u, radius: NX.rBanner).opacity(0.75)
+                RemoteImage(url: u, radius: 0).opacity(0.8)
             }
-            LinearGradient(colors: [NX.bg.opacity(0.02), NX.bg.opacity(0.65)], startPoint: .top, endPoint: .bottom)
-            HStack(alignment: .center, spacing: 10) {
-                NXIcon(name: "bell", size: 19, color: NX.text)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.black.opacity(0.35)))
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            LinearGradient(colors: [NX.bg.opacity(0.0), NX.bg.opacity(0.5)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .frame(height: 128)
+        .clipShape(RoundedRectangle(cornerRadius: NX.rBanner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: NX.rBanner, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(alignment: .bottomLeading) {
+            ChannelAvatar(spec: c.avatarUrl, size: 78)
+                .overlay(Circle().strokeBorder(NX.bg, lineWidth: 4))
+                .shadow(color: Color.black.opacity(0.5), radius: 14, y: 6)
+                .offset(x: 18, y: 39)
+        }
+        .padding(.horizontal, NX.hpad)
+    }
+
+    private func head(_ c: PipedChannel) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(c.name ?? "")
+                .font(NX.ar(17, .bold))
+                .foregroundStyle(NX.text)
+                .lineLimit(2)
+            Text(metaLine(c))
+                .font(NX.ar(12))
+                .foregroundStyle(NX.text3)
+                .lineLimit(1)
+            HStack(spacing: 8) {
                 Button {
                     store.toggleSub(channelID: c.id, name: c.name, avatar: c.avatarUrl, subscribers: c.subscriberCount)
                 } label: {
                     Text(store.isSubscribed(c.id) ? TR("مشترك") : TR("اشترك"))
-                        .font(NX.ar(13, .semibold))
+                        .font(NX.ar(14.5, .semibold))
                         .foregroundStyle(store.isSubscribed(c.id) ? NX.text : NX.ink)
-                        .padding(.horizontal, 18)
-                        .frame(height: 38)
+                        .lineLimit(1)
+                        .padding(.horizontal, 16)
+                        .frame(height: 36)
                         .background {
                             if store.isSubscribed(c.id) {
-                                Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
+                                Capsule().fill(Color.white.opacity(0.10))
+                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
                             } else {
                                 Capsule().fill(NX.accent)
                             }
                         }
                 }
                 .buttonStyle(Pressable(scale: 0.96))
-                ChannelAvatar(spec: c.avatarUrl, size: 74)
-                    .overlay(Circle().strokeBorder(NX.bg.opacity(0.95), lineWidth: 3))
-                    .shadow(color: Color.black.opacity(0.55), radius: 17, y: 7)
+
+                Button { } label: {
+                    NXIcon(name: "bell", size: 17, color: NX.text)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.white.opacity(0.10)))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                }
+                .buttonStyle(Pressable(scale: 0.96))
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
+            .padding(.top, 8)
         }
-        .frame(height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: NX.rBanner, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: NX.rBanner, style: .continuous)
-            .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.45), radius: 22, y: 9)
-        .padding(.horizontal, NX.hpad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        .padding(.top, 46)
     }
 
-    private func head(_ c: PipedChannel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(c.name ?? "")
-                    .font(NX.ar(16, .bold))
-                    .foregroundStyle(NX.text)
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 6) {
-                Text(TR("السيرة"))
-                    .font(NX.ar(12.5, .semibold))
-                    .foregroundStyle(NX.text2)
-                NXIcon(name: "back", size: 12, color: NX.text3)
-                    .rotationEffect(.degrees(-90))
-                Spacer(minLength: 0)
-                Text(Loc.shared.subscribers(c.subscriberCount ?? 0))
-                    .font(NX.ar(12)).foregroundStyle(NX.text3)
-                Text("·").font(NX.ar(12)).foregroundStyle(NX.text3)
-                Text(Loc.shared.isRTL ? "\(videoCount) فيديو" : "\(videoCount) videos")
-                    .font(NX.ar(12)).foregroundStyle(NX.text3)
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 12)
+    private func metaLine(_ c: PipedChannel) -> String {
+        let subs = Loc.shared.subscribers(c.subscriberCount ?? 0)
+        let vids = Loc.shared.videoCount(videoCount)
+        return subs + " · " + vids
     }
 
     private var videoCount: Int { max(1, videos.count) + 208 }

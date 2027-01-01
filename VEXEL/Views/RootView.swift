@@ -165,15 +165,15 @@ struct NXDock: View {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = t }
                 } label: {
                     VStack(spacing: 3) {
-                        NXIcon(name: t.icon, size: 21, color: on ? NX.text : NX.text.opacity(0.62))
+                        NXIcon(name: t.icon, size: 24, color: on ? NX.text : NX.text.opacity(0.62))
                         Text(t.title)
-                            .font(NX.ar(9.5, on ? .semibold : .medium))
+                            .font(NX.ar(10.5, on ? .semibold : .medium))
                             .foregroundStyle(on ? NX.text : NX.text.opacity(0.62))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(height: 49)
                     .background {
                         if on {
                             Color.clear.nxGlassRounded(21, tint: Color.white.opacity(0.16), interactive: true)
@@ -197,7 +197,7 @@ extension View {
             case .watch(let id):
                 WatchView(videoID: id).onAppear { parent.wrappedValue = .home }
             case .channel(let id):
-                ChannelView(channelID: id).onAppear { parent.wrappedValue = .channels }
+                ChannelView(channelID: id).onAppear { parent.wrappedValue = .home }
             case .playlist(let id):
                 PlaylistView(playlistID: id).onAppear { parent.wrappedValue = .settings }
             }

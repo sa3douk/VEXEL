@@ -142,7 +142,7 @@ struct DownloadsView: View {
                     }
                     .frame(height: 5)
                     HStack {
-                        Text("\(Int(item.progress * 100))%")
+                        Text(Fmt.percent(item.progress))
                         if item.state == .downloading, let speed = manager.speeds[item.id], speed > 0 {
                             Text("·")
                             Text(speedLabel(speed))
@@ -219,24 +219,13 @@ struct DownloadsView: View {
         }
     }
 
-    private func sizeLabel(_ bytes: Int64) -> String {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        f.allowedUnits = [.useMB, .useGB]
-        return f.string(fromByteCount: bytes)
-    }
+    private func sizeLabel(_ bytes: Int64) -> String { Fmt.bytes(bytes) }
 
-    private func speedLabel(_ bytesPerSecond: Double) -> String {
-        let f = ByteCountFormatter()
-        f.countStyle = .file
-        return f.string(fromByteCount: Int64(bytesPerSecond)) + "/s"
-    }
+    private func speedLabel(_ bytesPerSecond: Double) -> String { Fmt.speed(bytesPerSecond) }
 
     private func etaLabel(_ item: DownloadItem) -> String {
         guard let speed = manager.speeds[item.id], speed > 1, item.total > item.bytes else { return "" }
-        let seconds = Int(Double(item.total - item.bytes) / speed)
-        if seconds < 60 { return "\(seconds)s" }
-        return "\(seconds / 60)m"
+        return Fmt.eta(Int(Double(item.total - item.bytes) / speed))
     }
 }
 
