@@ -56,33 +56,67 @@ workflows:
 
       - name: Install and capture every screen
         script: |
-          set -e
+          # Each step prints what it ran and why it failed; a single bad screen
+          # never aborts the run, and the step only fails if nothing was captured.
           UDID=$(cat "$CM_BUILD_DIR/.sim-udid")
           APP="build-sim/Build/Products/Debug-iphonesimulator/VEXEL.app"
-          test -d "$APP" || { echo "app not found"; exit 1; }
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
+          echo "simulator: $UDID"
+          xcrun simctl list devices available | sed -n '1,60p'
+          echo "app bundle:"; ls -la "$APP" | head -5
+          if [ ! -d "$APP" ]; then echo "app not found at $APP"; exit 1; fi
+
+          echo "--- booting"
+          xcrun simctl boot "$UDID" 2>&1 || true
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if xcrun simctl list devices | grep -q "$UDID.*Booted"; then echo "booted after $i checks"; break; fi
+            sleep 3
+          done
+          xcrun simctl bootstatus "$UDID" -b 2>&1 || echo "bootstatus returned non-zero, continuing"
+
+          echo "--- status bar"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged \
-            --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-          xcrun simctl install "$UDID" "$APP"
+            --batteryLevel 100 --wifiBars 3 --cellularBars 4 2>&1 || true
+
+          echo "--- installing"
+          for i in 1 2 3; do
+            if xcrun simctl install "$UDID" "$APP" 2>&1; then echo "installed"; break; fi
+            echo "install attempt $i failed, retrying"; sleep 3
+          done
+          xcrun simctl listapps "$UDID" 2>/dev/null | grep -c "$BUNDLE_ID" || echo "bundle id not listed"
+
+          captured=0
           for lang in ar en; do
             mkdir -p "shots/$lang"
             for screen in $SCREENS; do
-              xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+              xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>&1 || true
+              echo "--- launching $screen ($lang)"
               xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
-                -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
-              sleep 3
+                -nxDemo -nxLang "$lang" -nxScreen "$screen" 2>&1 || echo "launch reported an error for $screen"
+              sleep 4
               case "$screen" in
                 watch:*)   name=watch ;;
                 channel:*) name=channel ;;
                 subs)      name=subscriptions ;;
                 *)         name="$screen" ;;
               esac
-              xcrun simctl io "$UDID" screenshot "shots/$lang/$name.png"
-              echo "captured $lang/$name"
+              ok=0
+              for attempt in 1 2 3; do
+                if xcrun simctl io "$UDID" screenshot "shots/$lang/$name.png" 2>&1; then
+                  ok=1; break
+                fi
+                echo "screenshot attempt $attempt failed for $lang/$name"; sleep 3
+              done
+              if [ "$ok" = "1" ]; then
+                captured=$((captured + 1))
+                echo "captured $lang/$name"
+              else
+                echo "COULD NOT CAPTURE $lang/$name"
+              fi
             done
           done
-          ls -la shots/ar shots/en
+          echo "--- captured $captured screens"
+          ls -la shots/ar shots/en || true
+          if [ "$captured" = "0" ]; then echo "no screenshots captured"; exit 1; fi
 
       - name: Build the unsigned ipa
         script: |
