@@ -54,6 +54,8 @@ workflows:
         script: |
           set -o pipefail
           UDID=$(cat "$CM_BUILD_DIR/.sim-udid")
+          set -o pipefail
+          status=0
           xcodebuild \
             -project VEXEL.xcodeproj \
             -scheme VEXEL \
@@ -62,7 +64,12 @@ workflows:
             -destination "id=$UDID" \
             -derivedDataPath build-sim \
             CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee sim-build.log | tail -n 60
+            build > sim-build.log 2>&1 || status=$?
+          echo "--- compiler errors"
+          grep -n -A3 "error:" sim-build.log || echo "no error: lines in the log"
+          echo "--- last 60 lines"
+          tail -n 60 sim-build.log
+          exit $status
 
       - name: Install and capture every screen
         script: |
