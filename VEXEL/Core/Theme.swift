@@ -47,11 +47,13 @@ enum NX {
     static let dockCurve = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)
 
     // type — Arabic family for Arabic, Latin family for the wordmark and numbers
+    /// Custom faces that still follow the system text size, so the app is
+    /// readable for someone who runs a larger type setting.
     static func ar(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .custom(arabicName(weight), size: size)
+        .custom(arabicName(weight), size: size, relativeTo: .body)
     }
     static func latin(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .custom(latinName(weight), size: size)
+        .custom(latinName(weight), size: size, relativeTo: .body)
     }
     static func arabicName(_ w: Font.Weight) -> String {
         switch w {

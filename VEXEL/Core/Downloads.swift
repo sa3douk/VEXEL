@@ -398,7 +398,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
         let isAudio = key.hasSuffix("|audio")
         let id = key.replacingOccurrences(of: "|audio", with: "")
         if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            fail(id, TR("السيرفر رفض التنزيل (\(http.statusCode))"))
+            fail(id, TR("السيرفر رفض التنزيل") + " (\(http.statusCode))")
             return
         }
         let temp = tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))

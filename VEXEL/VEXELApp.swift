@@ -24,6 +24,8 @@ struct VEXELApp: App {
                 .environmentObject(store)
                 .environment(\.layoutDirection, loc.layout)
             .preferredColorScheme(.dark)
+            // readable at larger system text sizes, but capped so layouts hold
+            .dynamicTypeSize(.xSmall ... .xxLarge)
             // the app draws its own chrome: no clock, wifi or battery strip
             .statusBar(hidden: true)
         }

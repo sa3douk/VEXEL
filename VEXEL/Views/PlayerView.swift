@@ -534,6 +534,7 @@ struct NXPlayer: View {
             .rotationEffect(.degrees(rotation))
             .frame(width: 40, height: 40)
             .nxGlassShape(Circle(), interactive: true)
+            .frame(width: 44, height: 44)      // a 44pt touch target
             .contentShape(Circle())
             .onTapGesture { action() }
             .accessibilityLabel(Text(label.isEmpty ? icon : label))
