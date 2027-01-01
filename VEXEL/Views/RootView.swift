@@ -176,9 +176,9 @@ struct NXDock: View {
                     .frame(height: 49)
                     .background {
                         if on {
-                            Color.clear
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .fill(Color.white.opacity(0.16))
                                 .frame(width: 68, height: 44)
-                                .nxGlassRounded(20, tint: Color.white.opacity(0.16), interactive: true)
                         }
                     }
                 }
@@ -187,6 +187,7 @@ struct NXDock: View {
         }
         .padding(6)
         .nxGlassCapsule()
+        .clipShape(Capsule(style: .continuous))
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
     }
