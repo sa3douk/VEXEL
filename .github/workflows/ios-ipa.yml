@@ -140,6 +140,7 @@ jobs:
               sleep 3
               case "$screen" in
                 watch:*)   name=watch ;;
+                seek:*)    name=seek ;;
                 channel:*) name=channel ;;
                 subs)      name=subscriptions ;;
                 settings*) name="$screen" ;;
