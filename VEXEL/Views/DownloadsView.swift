@@ -40,7 +40,7 @@ struct DownloadsView: View {
         HStack(spacing: 4) {
             Button { dismiss() } label: {
                 NXIcon(name: "back", size: 20, color: NX.text)
-                    .rotationEffect(.degrees(loc.isRTL ? 0 : 180))
+                    .rotationEffect(.degrees(loc.isRTL ? 180 : 0))
                     .frame(width: 34, height: 34)
             }
             .nxGlassButton()

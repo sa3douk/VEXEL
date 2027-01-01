@@ -35,7 +35,7 @@ struct SettingsView: View {
             if let back = onBack {
                 Button(action: back) {
                     NXIcon(name: "back", size: 20, color: NX.text)
-                        .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+                        .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
                         .frame(width: 34, height: 34)
                 }
                 .nxGlassButton()
@@ -103,7 +103,7 @@ struct SettingsView: View {
                 }
                 Spacer(minLength: 0)
                 NXIcon(name: "back", size: 12, color: NX.text2)
-                    .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
+                    .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
             }
             .padding(.horizontal, 16)
             .frame(height: 52)
@@ -180,7 +180,7 @@ struct SettingsView: View {
                     .environment(\.layoutDirection, .leftToRight)
                 Spacer(minLength: 0)
                 NXIcon(name: "back", size: 12, color: NX.text2)
-                    .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
+                    .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
             }
             .padding(.horizontal, 16)
             .frame(height: 52)

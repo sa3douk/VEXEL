@@ -136,7 +136,7 @@ struct NXTopBar: View {
             case .titled(let title):
                 Button { onBack?() } label: {
                     NXIcon(name: "back", size: 22, color: NX.text)
-                        .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+                        .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
                         .frame(width: 38, height: 38)
                 }
                 .buttonStyle(Pressable(scale: 0.92))
@@ -539,7 +539,7 @@ struct NXBackButton: View {
     var body: some View {
         Button { dismiss() } label: {
             NXIcon(name: "back", size: 20, color: NX.text)
-                .rotationEffect(.degrees(Loc.shared.isRTL ? 0 : 180))
+                .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
                 .frame(width: 40, height: 40)
                 .nxGlassCapsule(interactive: true)
         }
