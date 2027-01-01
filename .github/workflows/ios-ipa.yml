@@ -129,7 +129,16 @@ jobs:
           UDID="${{ steps.sim.outputs.udid }}"
           APP="build-sim/Build/Products/Debug-iphonesimulator/VEXEL.app"
           xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
+          # bounded wait: bootstatus can hang on a busy runner
+          for i in $(seq 1 45); do
+            if xcrun simctl list devices | grep -q "Booted"; then break; fi
+            sleep 2
+          done
+          xcrun simctl bootstatus "$UDID" -b &
+          bs=$!
+          n=0
+          while kill -0 "$bs" 2>/dev/null && [ "$n" -lt 30 ]; do sleep 1; n=$((n+1)); done
+          kill "$bs" 2>/dev/null || true
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$APP"
           # a stuck screenshot must never block the whole run
