@@ -81,19 +81,11 @@ struct QualitySheet: View {
             onPick(option)
         } label: {
             HStack(spacing: 12) {
-                ZStack(alignment: .bottomTrailing) {
-                    RemoteImage(url: thumbURL, radius: 8)
-                        .frame(width: 64, height: 36)
-                        .clipped()
-                    Text(option.label)
-                        .font(NX.latin(9.5, .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 4).padding(.vertical, 1)
-                        .background(Capsule().fill(Color(hex: 0x0A0B0D).opacity(0.72)))
-                        .padding(3)
-                }
-                .frame(width: 64, height: 36)
+                RemoteImage(url: thumbURL, radius: 8)
+                    .frame(width: 64, height: 36)
+                    .clipped()
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(option.label)
