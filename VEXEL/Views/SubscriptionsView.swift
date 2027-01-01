@@ -71,8 +71,11 @@ struct SubscriptionsView: View {
                 SubRow(id: $0.id, name: $0.name, avatar: $0.avatar ?? "letter:\(String($0.name.prefix(1))):A8C6F0:6E93C8", subs: $0.subscribers ?? 0)
             }
         }
-        guard sortMode == 1 else { return list }
-        return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        // the search field filters what is on screen
+        let q = channelQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filtered = q.isEmpty ? list : list.filter { $0.name.localizedCaseInsensitiveContains(q) }
+        guard sortMode == 1 else { return filtered }
+        return filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private var searchField: some View {
@@ -99,14 +102,14 @@ struct SubscriptionsView: View {
                 .font(NX.ar(12.5)).foregroundStyle(NX.text3)
             Menu {
                 Button { sortMode = 0 } label: {
-                    if sortMode == 0 { Label(TR("الأحدث"), systemImage: "checkmark") } else { Text(TR("الأحدث")) }
+                    if sortMode == 0 { Label(TR("الاشتراك"), systemImage: "checkmark") } else { Text(TR("الاشتراك")) }
                 }
                 Button { sortMode = 1 } label: {
                     if sortMode == 1 { Label(TR("الاسم"), systemImage: "checkmark") } else { Text(TR("الاسم")) }
                 }
             } label: {
                 HStack(spacing: 5) {
-                    Text(sortMode == 0 ? TR("الأحدث") : TR("الاسم"))
+                    Text(sortMode == 0 ? TR("الاشتراك") : TR("الاسم"))
                         .font(NX.ar(12.5, .semibold)).foregroundStyle(NX.text)
                     NXIcon(name: "back", size: 12, color: NX.text2)
                         .rotationEffect(.degrees(-90))

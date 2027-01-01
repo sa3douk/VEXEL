@@ -178,7 +178,7 @@ struct DownloadsView: View {
             case .paused:
                 iconButton("play") { manager.resume(item.id) }
             case .failed:
-                EmptyView()   // restarting needs the stream list: do it from the watch screen
+                iconButton("download", TR("جرّب التنزيل تاني")) { retry(item) }
             case .merging:
                 ProgressView().scaleEffect(0.7).frame(width: 32, height: 32)
             case .queued:
@@ -186,11 +186,11 @@ struct DownloadsView: View {
             case .completed:
                 EmptyView()
             }
-            iconButton("trash") { manager.delete(item.id) }
+            iconButton("trash", TR("امسح التنزيل")) { manager.delete(item.id) }
         }
     }
 
-    private func iconButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
+    private func iconButton(_ icon: String, _ label: String = "", _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             NXIcon(name: icon, size: 16, color: NX.text)
                 .frame(width: 40, height: 40)
@@ -198,6 +198,18 @@ struct DownloadsView: View {
                 .background(Circle().fill(Color.white.opacity(0.08)))
         }
         .buttonStyle(Pressable(scale: 0.94))
+        .accessibilityLabel(Text(label.isEmpty ? icon : label))
+    }
+
+    /// A failed download can be started again from here: the stream list is
+    /// fetched once more and the same quality is used when it still exists.
+    private func retry(_ item: DownloadItem) {
+        Task {
+            guard let info = try? await API.watch(item.id) else { return }
+            let options = DownloadManager.options(for: info)
+            let pick = options.first { $0.label == item.quality } ?? options.first
+            if let pick { manager.start(videoID: item.id, info: info, option: pick) }
+        }
     }
 
     private var cardSurface: some View {
