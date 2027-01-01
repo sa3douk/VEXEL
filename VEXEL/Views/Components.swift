@@ -284,8 +284,9 @@ struct VideoCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 NXIcon(name: "more", size: 16, color: NX.text3)
-                    .frame(width: 22, height: 22)
-                    .padding(.top, 2)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .padding(.top, -10)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -337,7 +338,8 @@ struct VideoRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             NXIcon(name: "more", size: 18, color: NX.text3)
-                .frame(width: 30, height: 30)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
     }
 }
@@ -465,11 +467,13 @@ struct MiniPlayer: View {
             }
             Spacer(minLength: 0)
             NXIcon(name: "play", size: 20, color: NX.text)
-                .frame(width: 34, height: 34)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
                 .onTapGesture { onPlay() }
             NXIcon(name: "plus", size: 18, color: NX.text)
                 .rotationEffect(.degrees(45))
-                .frame(width: 30, height: 30)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
                 .onTapGesture { onClose() }
         }
         .padding(.horizontal, 9)

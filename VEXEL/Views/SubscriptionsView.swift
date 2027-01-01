@@ -97,6 +97,84 @@ struct SubscriptionsView: View {
                     NXIcon(name: "back", size: 12, color: NX.text2)
                         .rotationEffect(.degrees(-90))
                 }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+    }
+
+    private func channelRow(_ c: SubRow) -> some View {
+        let subscribed = store.isSubscribed(c.id)
+        // the row opens the channel; the subscribe button sits beside the link,
+        // never inside it, so a tap on it toggles instead of navigating
+        return HStack(spacing: 12) {
+            NavigationLink(value: Route.channel(c.id)) {
+                HStack(spacing: 12) {
+                    ChannelAvatar(spec: c.avatar, size: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(c.name)
+                            .font(NX.ar(14, .semibold))
+                            .foregroundStyle(NX.text)
+                            .lineLimit(1)
+                        Text(Loc.shared.subscribers(c.subs))
+                            .font(NX.ar(12))
+                            .foregroundStyle(NX.text3)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(Pressable(scale: 0.99))
+
+            Button {
+                store.toggleSub(channelID: c.id, name: c.name, avatar: c.avatar, subscribers: c.subs)
+            } label: {
+                Text(subscribed ? TR("مشترك") : TR("اشترك"))
+                    .font(NX.ar(14, .semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(subscribed ? NX.text2 : NX.ink)
+                    .padding(.horizontal, 16)
+                    .frame(height: 36)
+                    .background {
+                        if subscribed {
+                            Capsule().fill(Color.white.opacity(0.10))
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                        } else {
+                            Capsule().fill(NX.accent)
+                        }
+                    }
+            }
+            .buttonStyle(Pressable(scale: 0.95))
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 9)
+    }
+
+    private var sortRow: some View {
+        HStack(spacing: 6) {
+            Text(TR("ترتيب حسب:"))
+                .font(NX.ar(12.5)).foregroundStyle(NX.text3)
+            Menu {
+                Button { sortMode = 0 } label: {
+                    if sortMode == 0 { Label(TR("الأحدث"), systemImage: "checkmark") } else { Text(TR("الأحدث")) }
+                }
+                Button { sortMode = 1 } label: {
+                    if sortMode == 1 { Label(TR("الاسم"), systemImage: "checkmark") } else { Text(TR("الاسم")) }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Text(sortMode == 0 ? TR("الأحدث") : TR("الاسم"))
+                        .font(NX.ar(12.5, .semibold)).foregroundStyle(NX.text)
+                    NXIcon(name: "back", size: 12, color: NX.text2)
+                        .rotationEffect(.degrees(-90))
+                }
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
             Spacer(minLength: 0)
         }

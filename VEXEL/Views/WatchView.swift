@@ -333,7 +333,8 @@ struct WatchView: View {
                             .foregroundStyle(NX.text)
                     }
                 }
-                .frame(width: 30, height: 30)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(Pressable(scale: 0.94))
         } else if let item, item.state == .completed {

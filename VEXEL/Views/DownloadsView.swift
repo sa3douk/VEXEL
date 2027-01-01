@@ -193,7 +193,8 @@ struct DownloadsView: View {
     private func iconButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             NXIcon(name: icon, size: 16, color: NX.text)
-                .frame(width: 32, height: 32)
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
                 .background(Circle().fill(Color.white.opacity(0.08)))
         }
         .buttonStyle(Pressable(scale: 0.94))

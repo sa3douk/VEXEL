@@ -127,7 +127,9 @@ struct SettingsView: View {
                     } label: {
                         Circle()
                             .fill(choice.color)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Circle())
+                            .padding(4)
                             .overlay(
                                 Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
                             )
