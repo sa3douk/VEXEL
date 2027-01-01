@@ -173,12 +173,12 @@ struct NXDock: View {
                             .minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 49)
+                    .frame(height: 54)
                     .background {
                         if on {
                             Color.clear
-                                .frame(width: 68, height: 44)
-                                .nxGlassShape(RoundedRectangle(cornerRadius: 20, style: .continuous),
+                                .frame(width: 96, height: 54)
+                                .nxGlassShape(RoundedRectangle(cornerRadius: 22, style: .continuous),
                                               tint: Color.white.opacity(0.16), interactive: true)
                         }
                     }
