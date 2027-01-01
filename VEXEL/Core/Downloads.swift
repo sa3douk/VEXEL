@@ -244,6 +244,26 @@ final class DownloadManager: NSObject, ObservableObject {
         save()
     }
 
+    /// Demo-only rows so the downloads screen can be reviewed in the simulator.
+    func seedDemoIfNeeded() {
+        guard Demo.isOn, items.isEmpty else { return }
+        let rows = Demo.videos.prefix(4).map { $0 }
+        guard rows.count >= 4 else { return }
+        func make(_ i: Int, _ state: DownloadItem.State, _ progress: Double, _ quality: String, _ bytes: Int64, _ error: String?) -> DownloadItem {
+            let v = rows[i]
+            return DownloadItem(id: v.videoID ?? "demo\(i)", title: v.title ?? "", channel: v.uploaderName ?? "",
+                                thumb: v.thumbnail, duration: v.duration, quality: quality, state: state,
+                                progress: progress, bytes: bytes, total: bytes, fileName: nil, error: error)
+        }
+        items = [
+            make(0, .downloading, 0.62, "1080p", 254_000_000, nil),
+            make(1, .completed, 1.0, "720p", 96_000_000, nil),
+            make(2, .paused, 0.18, "2160p", 252_000_000, nil),
+            make(3, .failed, 0.0, "1440p", 0, TR("فشل التنزيل"))
+        ]
+        speeds[items[0].id] = 3_400_000
+    }
+
     func deleteAll() {
         for it in items { delete(it.id) }
     }

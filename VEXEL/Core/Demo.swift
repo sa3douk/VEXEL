@@ -163,6 +163,27 @@ enum Demo {
         s.uploaded = Int(Date().timeIntervalSince1970) - 86_400 * 2
         s.uploaderSubscriberCount = channel(r.ch)?.subs
         s.relatedStreams = videos.filter { $0.videoID != id }
+        // demo-only stream list so the download sheet can be reviewed
+        let demoFormats: [(String, Int, Bool)] = [("2160p", 1_400_000_000, true), ("1440p", 820_000_000, true),
+                                                  ("1080p", 410_000_000, true), ("720p", 96_000_000, false),
+                                                  ("360p", 34_000_000, false), ("144p", 11_000_000, false)]
+        s.videoStreams = demoFormats.map { q, size, only in
+            var f = PipedStream()
+            f.url = "demo://\(id)/\(q)"
+            f.quality = q
+            f.contentLength = size
+            f.videoOnly = only
+            f.muxed = !only
+            f.mimeType = "video/mp4"
+            return f
+        }
+        var audio = PipedStream()
+        audio.url = "demo://\(id)/audio"
+        audio.quality = "audio"
+        audio.contentLength = 18_000_000
+        audio.bitrate = 128_000
+        audio.mimeType = "audio/mp4"
+        s.audioStreams = [audio]
         return s
     }
 

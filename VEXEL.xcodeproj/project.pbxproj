@@ -17,6 +17,7 @@
 		ED4639C3F59061D9F04FA56F /* Translations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20126AA871CA5BB8A9E29C84 /* Translations.swift */; };
 		395A394E837E826BDFC97CD9 /* Downloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58950A14FA33E8E5B31ED47 /* Downloads.swift */; };
 		A85D312565BC7F0AFF9C1C01 /* DownloadsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3481E3F3D073EECA0507800 /* DownloadsView.swift */; };
+		7FB7225E775A00C8AB540607 /* QualitySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3092790116D24D55F6B785C3 /* QualitySheet.swift */; };
 		1ED74E0D535ACF9AE4CB28D5 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1603ADD7DB3F042FF0E24A9C /* Store.swift */; };
 		815A0FC2FB8BD51F3E5287DF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA970B4B3BB901FC1503C85 /* Theme.swift */; };
 		A8BFF6B162FF211A382232A8 /* VEXELApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF17FD3A6FBB93D92D59FE8 /* VEXELApp.swift */; };
@@ -53,6 +54,7 @@
 		20126AA871CA5BB8A9E29C84 /* Translations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translations.swift; sourceTree = "<group>"; };
 		E58950A14FA33E8E5B31ED47 /* Downloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Downloads.swift; sourceTree = "<group>"; };
 		E3481E3F3D073EECA0507800 /* DownloadsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsView.swift; sourceTree = "<group>"; };
+		3092790116D24D55F6B785C3 /* QualitySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QualitySheet.swift; sourceTree = "<group>"; };
 		1603ADD7DB3F042FF0E24A9C /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		5BA970B4B3BB901FC1503C85 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		CBF17FD3A6FBB93D92D59FE8 /* VEXELApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VEXELApp.swift; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 				A76975A84DA21971D74C3C7D /* RootView.swift */,
 				9FB2C8CD946A9888106E41F3 /* SearchView.swift */,
 				E3481E3F3D073EECA0507800 /* DownloadsView.swift */,
+				3092790116D24D55F6B785C3 /* QualitySheet.swift */,
 				618BCC8A9E7FFC49AD86CEB2 /* SettingsView.swift */,
 				7CDE0C15CFA6C767F2401733 /* SplashView.swift */,
 				D6185C440F7B5E52AC7AA6DF /* SubscriptionsView.swift */,
@@ -270,6 +273,7 @@
 				9DCB43B725B4099B3AEAE244 /* SubscriptionsView.swift in Sources */,
 				4EE3024E4DFFFD67777A2602 /* WatchView.swift in Sources */,
 				A85D312565BC7F0AFF9C1C01 /* DownloadsView.swift in Sources */,
+				7FB7225E775A00C8AB540607 /* QualitySheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

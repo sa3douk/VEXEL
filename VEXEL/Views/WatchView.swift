@@ -14,10 +14,19 @@ struct WatchView: View {
     @State private var playError: String?
     @State private var expanded = false
     @State private var fullscreen = false
+    @State private var showQuality = false
+    @State private var qualityTarget: PipedStreamInfo?
     @State private var liked = false
     @State private var currentID: String? = nil
 
     private var activeID: String { currentID ?? videoID }
+
+    /// Screenshot runs open the quality sheet straight away.
+    static var launchedForQuality: Bool {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-nxScreen"), i + 1 < a.count else { return false }
+        return a[i + 1] == "quality"
+    }
 
     var body: some View {
         ScrollView {
@@ -43,6 +52,28 @@ struct WatchView: View {
         }
         .scrollIndicators(.hidden)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showQuality) {
+            if let target = qualityTarget {
+                QualitySheet(videoID: activeID, info: target) { option in
+                    downloads.start(videoID: activeID, info: target, option: option)
+                    showQuality = false
+                } onCancel: {
+                    showQuality = false
+                }
+            }
+        }
+        .onAppear {
+            if Self.launchedForQuality, let i = info {
+                qualityTarget = i
+                showQuality = true
+            }
+        }
+        .onChange(of: info?.title) { _ in
+            if Self.launchedForQuality, let i = info, !showQuality {
+                qualityTarget = i
+                showQuality = true
+            }
+        }
         .fullScreenCover(isPresented: $fullscreen) {
             ZStack {
                 Color.black.ignoresSafeArea()
@@ -301,22 +332,13 @@ struct WatchView: View {
         } else if let item, item.state == .completed {
             ActionLabel(icon: "check", title: TR("منزّل"), on: true)
         } else {
-            let choices = DownloadManager.options(for: i)
-            Menu {
-                if choices.isEmpty {
-                    Text(TR("مفيش صيغة قابلة للتنزيل للفيديو ده"))
-                } else {
-                    ForEach(choices) { option in
-                        Button {
-                            downloads.start(videoID: activeID, info: i, option: option)
-                        } label: {
-                            Text(option.bytes > 0 ? "\(option.label) · \(fileSize(option.bytes))" : option.label)
-                        }
-                    }
-                }
+            Button {
+                qualityTarget = i
+                showQuality = true
             } label: {
                 ActionLabel(icon: "download", title: TR("تنزيل"), on: false)
             }
+            .buttonStyle(Pressable(scale: 0.96))
         }
     }
 

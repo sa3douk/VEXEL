@@ -36,6 +36,7 @@ struct RootView: View {
     @State private var tab: NXTab = .home
     @State private var showSettings = false
     @State private var miniDismissed = false
+    @State private var showDownloads = false
 
     /// reference layout: a mini player floats above the dock while a video is open
     private var miniItem: PipedVideoItem? {
@@ -97,6 +98,10 @@ struct RootView: View {
                 NXDock(selection: $tab, highlight: parentOverride ?? tab)
             }
         }
+        .sheet(isPresented: $showDownloads) {
+            DownloadsView()
+                .environmentObject(store)
+        }
         .sheet(isPresented: $showSettings) {
             NavigationStack { SettingsView() }
                 .environmentObject(store)
@@ -122,9 +127,12 @@ struct RootView: View {
         case "search", "explore": tab = .explore
         case "library": tab = .settings
         case "settings": tab = .settings
-        case "watch":
+        case "watch", "quality":
             tab = .home
-            if parts.count > 1 { homePath.append(Route.watch(parts[1])) }
+            homePath.append(Route.watch(parts.count > 1 ? parts[1] : "demo01"))
+        case "downloads":
+            tab = .home
+            showDownloads = true
         case "channel":
             tab = .channels
             if parts.count > 1 { subsPath.append(Route.channel(parts[1])) }

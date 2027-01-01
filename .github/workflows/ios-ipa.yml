@@ -126,7 +126,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           for lang in ar en; do
             mkdir -p "shots/$lang"
-            for screen in ${SCREENS:-home subs search watch:demo01 channel:UCphys playlist}; do
+            for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
               xcrun simctl terminate "$UDID" com.sa3douk.vexel 2>/dev/null || true
               xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
               sleep 3

@@ -30,6 +30,7 @@ struct DownloadsView: View {
         }
         .background(AmbientBackground())
         .environment(\.layoutDirection, loc.layout)
+        .onAppear { manager.seedDemoIfNeeded() }
         .fullScreenCover(item: $playing) { item in
             OfflinePlayerView(item: item) { playing = nil }
         }
