@@ -255,8 +255,6 @@ struct Hairline: View {
 
 /// Language-aware number and unit formatting lives in `Loc`.
 func compactNumber(_ n: Int) -> String { Loc.shared.compact(n) }
-func compactCount(_ n: Int) -> String { Loc.shared.views(n) }
-
 /// Local artwork in demo mode, otherwise the public YouTube thumbnail.
 func videoThumb(_ id: String) -> URL? {
     if let asset = Demo.thumbAsset(for: id) { return URL(string: "asset:\(asset)") }

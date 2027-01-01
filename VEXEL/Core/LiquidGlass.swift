@@ -107,19 +107,6 @@ extension View {
 // MARK: container
 
 /// Groups floating glass elements so the system can merge and morph them.
-struct NXGlassGroup<Content: View>: View {
-    var spacing: CGFloat = 10
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
-        }
-    }
-}
-
 extension View {
     /// Real Liquid Glass on the shape itself. The effect is attached to the
     /// shape, so nothing is ever drawn behind it as a rectangle.

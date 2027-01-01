@@ -171,11 +171,6 @@ struct ChannelView: View {
 
     private var videoCount: Int { max(1, videos.count) + 208 }
 
-    private func handleText(_ c: PipedChannel) -> String {
-        if Demo.isOn, let d = Demo.channels.first(where: { $0.id == channelID }) { return d.handle }
-        return c.name?.lowercased().replacingOccurrences(of: " ", with: "") ?? ""
-    }
-
     private var tabsRow: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {

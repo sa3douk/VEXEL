@@ -166,10 +166,6 @@ final class Loc: ObservableObject {
         isRTL ? "\(n) رد" : "\(n) " + (n == 1 ? "reply" : " replies")
     }
 
-    func playlistSubtitle(_ n: Int) -> String {
-        isRTL ? "\(videoCount(n)) • قائمة خاصة بيك" : "\(videoCount(n)) · private playlist"
-    }
-
     func serverError(_ code: Int) -> String {
         isRTL ? "السيرفر رجّع \(code)" : "The server returned \(code)"
     }

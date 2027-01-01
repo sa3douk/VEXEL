@@ -588,18 +588,6 @@ struct MiniPlayer: View {
 }
 
 // MARK: - Vertical action item (reference: icon above label, with counts)
-struct VAction: View {
-    let icon: String
-    let title: String
-    var on: Bool = false
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) { VActionLabel(icon: icon, title: title, on: on) }
-            .buttonStyle(Pressable(scale: 0.94))
-    }
-}
-
 struct VActionLabel: View {
     let icon: String
     let title: String
@@ -639,19 +627,6 @@ struct ActionLabel: View {
 }
 
 // MARK: - Back button (custom, so it sits inside the safe area)
-struct NXBackButton: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        Button { dismiss() } label: {
-            NXIcon(name: "back", size: 20, color: NX.text)
-                .rotationEffect(.degrees(Loc.shared.isRTL ? 180 : 0))
-                .frame(width: 40, height: 40)
-                .nxGlassCapsule(interactive: true)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 // MARK: - States
 struct EmptyBox: View {
     let icon: String
