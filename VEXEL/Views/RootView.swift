@@ -189,12 +189,15 @@ struct NXDock: View {
         // the bar is drawn from one shape, so the shadow curves with its corners
         .clipShape(Capsule(style: .continuous))
         .background {
+            // the shadow is a blurred copy of the same capsule, so it can only
+            // ever curve with the bar — never a square behind it
             let shape = Capsule(style: .continuous)
-            shape.fill(.ultraThinMaterial)
-                .overlay(shape.fill(Color(hex: 0x12141B).opacity(0.52)))
-                .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
-                .compositingGroup()
-                .shadow(color: Color.black.opacity(0.5), radius: 20, y: 10)
+            ZStack {
+                shape.fill(Color.black.opacity(0.55)).blur(radius: 14).offset(y: 8)
+                shape.fill(.ultraThinMaterial)
+                shape.fill(Color(hex: 0x12141B).opacity(0.55))
+                shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
