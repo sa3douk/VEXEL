@@ -434,6 +434,7 @@ struct NXPlayer: View {
     /// gesture layers can swallow it.
     private func controlButton(_ icon: String, size: CGFloat = 22,
                                rotation: Double = 0,
+                               label: String = "",
                                action: @escaping () -> Void) -> some View {
         NXIcon(name: icon, size: size, color: .white)
             .rotationEffect(.degrees(rotation))
@@ -441,6 +442,8 @@ struct NXPlayer: View {
             .nxGlassShape(Circle(), interactive: true)
             .contentShape(Circle())
             .onTapGesture { action() }
+            .accessibilityLabel(Text(label.isEmpty ? icon : label))
+            .accessibilityAddTraits(.isButton)
     }
 
     /// status bar height on the device, so the top row never sits under it
@@ -486,12 +489,13 @@ struct NXPlayer: View {
         VStack(spacing: 6) {
             scrubber
             HStack(spacing: 12) {
-                controlButton(host.isPlaying ? "pause" : "play") {
+                controlButton(host.isPlaying ? "pause" : "play",
+                              label: host.isPlaying ? TR("إيقاف مؤقت") : TR("تشغيل")) {
                     host.toggle(); scheduleHide()
                 }
 
                 if let next = onNext {
-                    controlButton("next") { next() }
+                    controlButton("next", label: TR("التالي")) { next() }
                 }
 
                 Text("\(timeText(displayProgress * totalDuration)) / \(timeText(totalDuration))")
@@ -504,10 +508,11 @@ struct NXPlayer: View {
                 captionMenu
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
-                controlButton("cast", size: 19) {
+                controlButton("cast", size: 19, label: TR("صورة داخل صورة")) {
                     PlayerUIView.current?.togglePiP()
                 }
-                controlButton("full", size: 20, rotation: fullscreen ? 180 : 0) {
+                controlButton("full", size: 20, rotation: fullscreen ? 180 : 0,
+                              label: TR("ملء الشاشة")) {
                     fullscreen.toggle()
                 }
             }

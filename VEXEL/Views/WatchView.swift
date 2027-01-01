@@ -94,7 +94,10 @@ struct WatchView: View {
         .onChange(of: net.online) { up in
             if up, playError != nil { Task { await load() } }
         }
-        .onDisappear { host.stop() }
+        .onDisappear {
+            store.noteProgress(id: activeID, progress: host.progress)
+            host.stop()
+        }
     }
 
     // MARK: player
@@ -315,6 +318,9 @@ struct WatchView: View {
                 // start it here rather than waiting for a view diff: one path,
                 // always with the same autoplay decision
                 host.load(resolved.url, autoplay: store.settings.autoplay)
+                if let p = store.savedProgress(activeID), let d = fetched.duration, d > 0 {
+                    host.seek(to: p * Double(d))
+                }
                 if let best = resolved.qualities.first { host.setQuality(nil); host.qualityLabel = best.label }
             } else {
                 playError = TR("السيرفرات العامة مش قادرة تجيب الفيديو ده دلوقتي. جرّب فيديو تاني أو افتحه في يوتيوب.")

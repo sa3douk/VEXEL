@@ -123,6 +123,20 @@ final class AppStore: ObservableObject {
 
     func clearHistory() { history = []; persist() }
 
+    /// Where the user stopped watching, so the video resumes there next time.
+    func noteProgress(id: String, progress: Double) {
+        guard !id.isEmpty, progress > 0.01, progress < 0.98 else { return }
+        guard let i = history.firstIndex(where: { $0.id == id }) else { return }
+        guard abs((history[i].progress ?? 0) - progress) > 0.01 else { return }
+        history[i].progress = progress
+        persist()
+    }
+
+    func savedProgress(_ id: String) -> Double? {
+        guard let p = history.first(where: { $0.id == id })?.progress, p > 0.02, p < 0.97 else { return nil }
+        return p
+    }
+
     // MARK: playlists
     func createPlaylist(named name: String) {
         playlists.append(LocalPlaylist(name: name))
