@@ -177,7 +177,7 @@ struct NXDock: View {
                     .background {
                         if on {
                             Color.clear
-                                .frame(width: 96, height: 54)
+                                .frame(width: 86, height: 54)
                                 .nxGlassShape(RoundedRectangle(cornerRadius: 22, style: .continuous),
                                               tint: Color.white.opacity(0.16), interactive: true)
                         }
