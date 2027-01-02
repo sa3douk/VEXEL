@@ -134,41 +134,51 @@ jobs:
           set -e
           UDID="${{ steps.sim.outputs.udid }}"
           APP="build-sim/Build/Products/Debug-iphonesimulator/VEXEL.app"
-          xcrun simctl boot "$UDID" || true
-          # bounded wait: bootstatus can hang on a busy runner
-          for i in $(seq 1 45); do
-            if xcrun simctl list devices | grep -q "Booted"; then break; fi
-            sleep 2
-          done
-          xcrun simctl bootstatus "$UDID" -b &
-          bs=$!
-          n=0
-          while kill -0 "$bs" 2>/dev/null && [ "$n" -lt 30 ]; do sleep 1; n=$((n+1)); done
-          kill "$bs" 2>/dev/null || true
-          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-          xcrun simctl install "$UDID" "$APP"
-          # a stuck screenshot must never block the whole run
-          shot() {
-            xcrun simctl io "$UDID" screenshot "$1" &
-            pid=$!
-            n=0
-            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 40 ]; do sleep 0.5; n=$((n+1)); done
-            kill "$pid" 2>/dev/null || true
-            wait "$pid" 2>/dev/null || true
+
+          # every simulator call gets a hard cap: a wedged CoreSimulator used to
+          # hang this job until it hit the 30 minute timeout with no screenshots
+          bounded() {
+            local secs=$1; shift
+            "$@" &
+            local pid=$!
+            local n=0
+            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt "$secs" ]; do sleep 1; n=$((n+1)); done
+            if kill -0 "$pid" 2>/dev/null; then
+              kill -9 "$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+              echo "timed out after ${secs}s: $*"
+              return 124
+            fi
+            wait "$pid" 2>/dev/null
           }
+          booted() { xcrun simctl list devices | grep -q "$UDID.*Booted"; }
+
+          bounded 40 xcrun simctl boot "$UDID" || true
+          for i in $(seq 1 20); do booted && break; sleep 3; done
+          if ! booted; then
+            echo "simulator never reached Booted; device list follows"
+            xcrun simctl list devices | head -40
+            exit 1
+          fi
+          bounded 90 xcrun simctl bootstatus "$UDID" -b || true
+          bounded 20 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          bounded 120 xcrun simctl install "$UDID" "$APP"
+
+          shot() { bounded 30 xcrun simctl io "$UDID" screenshot "$1" || echo "screenshot timed out: $1"; }
+
           for lang in ar en; do
             mkdir -p "shots/$lang"
             for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
-              xcrun simctl terminate "$UDID" com.sa3douk.vexel 2>/dev/null || true
-              xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
+              bounded 20 xcrun simctl terminate "$UDID" com.sa3douk.vexel || true
+              bounded 60 xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
               # wait for the app to actually be frontmost: a fixed sleep raced
               # with the launch and produced home-screen shots
               n=0
-              while [ "$n" -lt 30 ]; do
-                if xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.sa3douk.vexel"; then break; fi
+              while [ "$n" -lt 15 ]; do
+                if bounded 12 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.sa3douk.vexel"; then break; fi
                 sleep 1; n=$((n+1))
               done
-              sleep 4
+              sleep 3
               case "$screen" in
                 watch:*)   name=watch ;;
                 seek:*)    name=seek ;;
