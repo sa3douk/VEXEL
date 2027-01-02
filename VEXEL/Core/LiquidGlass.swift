@@ -24,9 +24,9 @@ private struct GlassCapsule: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             if let tint = tint {
-                content.glassEffect(.regular.tint(tint).interactive(interactive), in: Capsule(style: .continuous))
+                content.glassEffect(.regular.tint(tint), in: Capsule(style: .continuous))
             } else {
-                content.glassEffect(.regular.interactive(interactive), in: Capsule(style: .continuous))
+                content.glassEffect(.regular, in: Capsule(style: .continuous))
             }
         } else {
             content.background {
@@ -55,9 +55,9 @@ private struct GlassRounded: ViewModifier {
         if #available(iOS 26.0, *) {
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             if let tint = tint {
-                content.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+                content.glassEffect(.regular.tint(tint), in: shape)
             } else {
-                content.glassEffect(.regular.interactive(interactive), in: shape)
+                content.glassEffect(.regular, in: shape)
             }
         } else {
             content.background {
@@ -83,24 +83,14 @@ extension View {
     }
 
     /// The emphasised variant, for the one call to action on a screen.
-    @ViewBuilder
     func nxGlassProminent() -> some View {
-        if #available(iOS 26.0, *) {
-            self.buttonStyle(.glassProminent)
-        } else {
-            self.buttonStyle(Pressable(scale: 0.96))
-        }
+        self.buttonStyle(Pressable(scale: 0.96))
     }
 
     /// Floating icon buttons: the system glass button on iOS 26, the app's own
     /// press feedback elsewhere.
-    @ViewBuilder
     func nxGlassButton() -> some View {
-        if #available(iOS 26.0, *) {
-            self.buttonStyle(.glass)
-        } else {
-            self.buttonStyle(Pressable(scale: 0.94))
-        }
+        self.buttonStyle(Pressable(scale: 0.94))
     }
 }
 
