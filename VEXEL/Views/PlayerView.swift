@@ -570,8 +570,10 @@ struct NXPlayer: View {
                 .frame(width: 10, height: 7)
                 .offset(x: 5, y: 4)
         }
+        .frame(width: 40, height: 40)
+        .nxGlassShape(Circle())
         .frame(width: 44, height: 44)
-        .contentShape(Rectangle())
+        .contentShape(Circle())
         .onTapGesture { PlayerUIView.current?.togglePiP() }
         .accessibilityLabel(Text(TR("صورة داخل صورة")))
         .accessibilityAddTraits(.isButton)
@@ -607,7 +609,8 @@ struct NXPlayer: View {
                     .foregroundStyle(captions.enabled ? NX.accent : .white)
             }
             .frame(width: 40, height: 40)
-            .contentShape(Rectangle())
+            .nxGlassShape(Circle())
+            .contentShape(Circle())
         }
         .accessibilityLabel(Text(TR("ترجمة")))
     }
