@@ -56,8 +56,9 @@ enum Demo {
             }
         }
         var avatarSpec: String {
-            let l = Loc.shared.isRTL ? letter : letterEn
-            return "letter:\(l):\(colors.0):\(colors.1)"
+            // the bundled artwork the prototype shipped: a real picture, so the
+            // demo screens show the same thing the live feed shows
+            "asset:\(av)"
         }
         /// prototype: number of new videos shown as a badge on the subscriptions strip
         var n: Int {

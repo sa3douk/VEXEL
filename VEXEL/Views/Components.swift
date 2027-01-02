@@ -196,6 +196,11 @@ struct ChannelAvatar: View {
                         .foregroundStyle(Color(hex: 0x0C0E12))
                         .lineLimit(1)
                 )
+        } else if let raw = spec, raw.hasPrefix("asset:") {
+            fallbackCircle
+                .overlay(RemoteImage(url: URL(string: raw), radius: 0, contentMode: .fill))
+                .frame(width: size, height: size)
+                .clipShape(Circle())
         } else if let raw = spec, !raw.isEmpty, let u = URL(string: raw) {
             // a letter sits behind the image, so a slow or failed load is never
             // an endless spinner
