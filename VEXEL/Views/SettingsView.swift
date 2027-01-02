@@ -28,6 +28,9 @@ struct SettingsView: View {
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            // a card that does not fit fades into the background instead of
+            // being sliced through its own text at the edge
+            .overlay(alignment: .bottom) { dockFade }
             // the page ends above the dock: nothing scrolls underneath it
             .padding(.bottom, NX.dockInset)
             .onAppear {
@@ -217,6 +220,16 @@ struct SettingsView: View {
             }
             .tint(NX.accent)
         }
+    }
+
+    /// The soft edge above the dock. Content fades out rather than being cut.
+    private var dockFade: some View {
+        LinearGradient(stops: [.init(color: NX.bg.opacity(0), location: 0),
+                               .init(color: NX.bg.opacity(0.92), location: 0.55),
+                               .init(color: NX.bg, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: 40)
+            .allowsHitTesting(false)
     }
 
     private var fallbackCard: some View {
