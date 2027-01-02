@@ -560,6 +560,23 @@ struct NXPlayer: View {
         }
     }
 
+    private var pipButton: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .stroke(Color.white, lineWidth: 1.6)
+                .frame(width: 22, height: 16)
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(Color.white)
+                .frame(width: 10, height: 7)
+                .offset(x: 5, y: 4)
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+        .onTapGesture { PlayerUIView.current?.togglePiP() }
+        .accessibilityLabel(Text(TR("صورة داخل صورة")))
+        .accessibilityAddTraits(.isButton)
+    }
+
     private var captionMenu: some View {
         Menu {
             if tracks.isEmpty {
@@ -581,10 +598,18 @@ struct NXPlayer: View {
                 } header: { Text(TR("ترجمة")) }
             }
         } label: {
-            NXIcon(name: "cc", size: 20, color: captions.enabled ? NX.accent : .white)
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
+            ZStack {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .stroke(captions.enabled ? NX.accent : Color.white, lineWidth: 1.6)
+                    .frame(width: 26, height: 18)
+                Text("CC")
+                    .font(NX.latin(9, .bold))
+                    .foregroundStyle(captions.enabled ? NX.accent : .white)
+            }
+            .frame(width: 40, height: 40)
+            .contentShape(Rectangle())
         }
+        .accessibilityLabel(Text(TR("ترجمة")))
     }
 
     private func translateCaptions(to code: String) {
@@ -615,9 +640,7 @@ struct NXPlayer: View {
                 captionMenu
                 if !qualities.isEmpty { qualityMenu }
                 speedMenu
-                controlButton("cast", size: 19, label: TR("صورة داخل صورة")) {
-                    PlayerUIView.current?.togglePiP()
-                }
+                pipButton
                 controlButton("full", size: 20, rotation: fullscreen ? 180 : 0,
                               label: TR("ملء الشاشة")) {
                     setFullscreen(!fullscreen)

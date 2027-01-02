@@ -43,7 +43,7 @@ struct RootView: View {
     private var miniItem: PipedVideoItem? {
         // the mini player belongs to the browsing screens; a pushed watch
         // screen already has the video in its own player
-        guard !miniDismissed,
+        guard !miniDismissed, tab != .settings,
               homePath.isEmpty, subsPath.isEmpty, searchPath.isEmpty, libraryPath.isEmpty else { return nil }
         if Demo.isOn { return Demo.videos.first }
         guard let last = store.history.first else { return nil }
