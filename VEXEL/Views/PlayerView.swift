@@ -428,6 +428,9 @@ struct NXPlayer: View {
         .background(Color.black)
         .ignoresSafeArea(fullscreen ? .all : [])
         .onAppear {
+            // when a video ends the player asks for the next one, the same way
+            // the lock-screen next button does
+            host.onEnded = onNext
             if let u = url { host.load(u, autoplay: autoplay) }
             scheduleHide()
             if NXDebug.forceRipple { ripple = (side: 1, id: 1) }
@@ -591,20 +594,19 @@ struct NXPlayer: View {
     private var bottomBar: some View {
         VStack(spacing: 6) {
             scrubber
-            HStack(spacing: 12) {
+            // one row that always fits: the time gives way before a control does
+            HStack(spacing: 8) {
                 controlButton(host.isPlaying ? "pause" : "play",
                               label: host.isPlaying ? TR("إيقاف مؤقت") : TR("تشغيل")) {
                     host.toggle(); scheduleHide()
-                }
-
-                if let next = onNext {
-                    controlButton("next", label: TR("التالي")) { next() }
                 }
 
                 Text("\(timeText(displayProgress * totalDuration)) / \(timeText(totalDuration))")
                     .font(NX.latin(11.5, .medium)).monospacedDigit()
                     .foregroundStyle(.white.opacity(0.92))
                     .environment(\.layoutDirection, .leftToRight)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
 
                 Spacer(minLength: 0)
 
