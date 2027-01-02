@@ -343,6 +343,7 @@ struct NXPlayer: View {
     var autoplay: Bool = true
     @Binding var fullscreen: Bool
     var onNext: (() -> Void)? = nil
+    var onProgress: ((Double) -> Void)? = nil
     var onRetry: (() -> Void)? = nil
     var loadingStream: Bool = false
     var tracks: [PipedSubtitle] = []
@@ -431,6 +432,7 @@ struct NXPlayer: View {
             // when a video ends the player asks for the next one, the same way
             // the lock-screen next button does
             host.onEnded = onNext
+            host.onProgress = onProgress
             if let u = url { host.load(u, autoplay: autoplay) }
             scheduleHide()
             if NXDebug.forceRipple { ripple = (side: 1, id: 1) }

@@ -20,6 +20,7 @@ struct WatchView: View {
     @State private var showQuality = false
     @State private var qualityTarget: PipedStreamInfo?
     @State private var currentID: String? = nil
+    @State private var lastSavedProgress: Double = 0
 
     private var activeID: String { currentID ?? videoID }
 
@@ -115,7 +116,8 @@ struct WatchView: View {
                      onNext: playNext,
                      onRetry: { Task { await load() } },
                      loadingStream: loading || stream == nil,
-                     tracks: info?.subtitles ?? [])
+                     tracks: info?.subtitles ?? [],
+                     onProgress: saveProgress)
             HStack {
                 Button { dismiss() } label: {
                     NXIcon(name: "back", size: 21, color: .white)
@@ -391,6 +393,14 @@ struct WatchView: View {
     }
 
     private func fileSize(_ bytes: Int64) -> String { Fmt.bytes(bytes) }
+
+    /// Keeps the resume point current while the video plays, not only when the
+    /// screen is left, so a kill mid-video does not lose the position.
+    private func saveProgress(_ p: Double) {
+        guard abs(p - lastSavedProgress) > 0.04 else { return }
+        lastSavedProgress = p
+        store.noteProgress(id: activeID, progress: p)
+    }
 
     /// The link to share, built without force unwrapping anything from the network.
     private var watchURL: URL {
