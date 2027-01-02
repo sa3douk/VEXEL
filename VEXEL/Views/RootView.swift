@@ -240,7 +240,7 @@ struct NXDock: View {
         // shape, so there is no rectangle and no separate shadow behind it
         .clipShape(Capsule(style: .continuous))
         .nxGlassShape(Capsule(style: .continuous))
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.bottom, 6)
     }
 }

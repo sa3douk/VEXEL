@@ -30,7 +30,7 @@ struct ChannelView: View {
                                 ForEach(videos) { v in
                                     NavigationLink(value: Route.watch(v.videoID ?? "")) {
                                         VideoRow(item: v)
-                                            .padding(.horizontal, 18)
+                                            .padding(.horizontal, NX.hpad)
                                             .padding(.vertical, 9)
                                     }
                                     .buttonStyle(Pressable())
@@ -159,7 +159,7 @@ struct ChannelView: View {
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, hasBanner ? 46 : 14)
     }
 
@@ -193,7 +193,7 @@ struct ChannelView: View {
                         .id(i)
                     }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, NX.hpad)
             }
             .onAppear { DispatchQueue.main.async { proxy.scrollTo(0, anchor: .leading) } }
             .onChange(of: loc.layout) { _ in DispatchQueue.main.async { proxy.scrollTo(0, anchor: .leading) } }

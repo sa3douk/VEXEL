@@ -83,7 +83,7 @@ struct QualitySheet: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, 14)
         .padding(.bottom, 10)
     }

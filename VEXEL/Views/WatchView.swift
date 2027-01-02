@@ -163,7 +163,7 @@ struct WatchView: View {
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, 6)
     }
 

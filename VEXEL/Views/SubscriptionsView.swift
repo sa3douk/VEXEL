@@ -119,7 +119,7 @@ struct SubscriptionsView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, 14)
         .padding(.bottom, 8)
     }
@@ -168,7 +168,7 @@ struct SubscriptionsView: View {
             }
             .buttonStyle(Pressable(scale: 0.95))
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.vertical, 9)
     }
 }

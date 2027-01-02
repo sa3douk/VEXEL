@@ -305,7 +305,7 @@ struct SecHead: View {
                 .buttonStyle(Pressable(scale: 0.94))
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, small ? 6 : 12)
         .padding(.bottom, 12)
     }
@@ -487,7 +487,7 @@ struct SectionHeader: View {
             }
         }
         .padding(.top, 6)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.bottom, 12)
     }
 }

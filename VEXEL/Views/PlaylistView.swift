@@ -84,7 +84,7 @@ struct PlaylistView: View {
                 .strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
             .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.top, 10)
     }
 
@@ -98,13 +98,13 @@ struct PlaylistView: View {
                             Text(TR("تشغيل الكل")).font(NX.ar(13.5, .semibold)).foregroundStyle(NX.ink)
                         }
                         .frame(height: 38)
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, NX.hpad)
                         .background(Capsule().fill(NX.accent).shadow(color: NX.accent.opacity(0.32), radius: 13, y: 6))
                     }
                     .buttonStyle(Pressable())
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, NX.hpad)
         }
         .padding(.top, 16)
         .padding(.bottom, 4)
@@ -146,7 +146,7 @@ struct PlaylistView: View {
             Spacer(minLength: 0)
             NXIcon(name: "drag", size: 18, color: NX.text3)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, NX.hpad)
         .padding(.vertical, 9)
         .background {
             if playing {

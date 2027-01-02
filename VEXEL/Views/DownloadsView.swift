@@ -292,7 +292,7 @@ struct OfflinePlayerView: View {
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 18)
+                .padding(.horizontal, NX.hpad)
                 .padding(.bottom, 28)
             }
         }
