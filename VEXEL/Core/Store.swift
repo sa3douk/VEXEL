@@ -1,13 +1,6 @@
 import Foundation
 import SwiftUI
 
-struct NXSettings: Codable, Equatable {
-    var region: String = "EG"
-    var autoplay: Bool = true
-    var cleanFeed: Bool = true
-    /// keep playing when the app goes to the background; off unless asked for
-    var backgroundAudio: Bool = false
-}
 
 final class AppStore: ObservableObject {
     @Published var subs: [ChannelLite] = []

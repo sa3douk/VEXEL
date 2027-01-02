@@ -34,6 +34,11 @@ jobs:
           python3 .github/scripts/check-duplicate-keys.py VEXEL
           python3 .github/scripts/audit-invariants.py
 
+      - name: Unit tests (Foundation only)
+        run: |
+          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift Tests/main.swift
+          /tmp/vexel-unit-tests
+
       - name: Build (no code signing)
         run: |
           set -o pipefail
@@ -111,6 +116,11 @@ jobs:
           python3 .github/scripts/test-check-duplicate-keys.py
           python3 .github/scripts/check-duplicate-keys.py VEXEL
           python3 .github/scripts/audit-invariants.py
+
+      - name: Unit tests (Foundation only)
+        run: |
+          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift Tests/main.swift
+          /tmp/vexel-unit-tests
 
       - name: Build for the simulator
         run: |

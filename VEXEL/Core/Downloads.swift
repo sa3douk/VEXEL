@@ -529,8 +529,7 @@ extension DownloadManager {
     /// A file name built only from safe characters: a video id comes from the
     /// network, so it is never trusted as a path component.
     private static func safeName(_ id: String) -> String {
-        let allowed = id.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
-        return (allowed.isEmpty ? UUID().uuidString : String(allowed.prefix(64)))
+        FileNaming.safe(id)
     }
 
     /// Moves a finished file into the downloads folder and records it, but only
