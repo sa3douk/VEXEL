@@ -146,7 +146,7 @@ jobs:
             xcrun simctl io "$UDID" screenshot "$1" &
             pid=$!
             n=0
-            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 24 ]; do sleep 0.5; n=$((n+1)); done
+            while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 40 ]; do sleep 0.5; n=$((n+1)); done
             kill "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true
           }
@@ -155,7 +155,14 @@ jobs:
             for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
               xcrun simctl terminate "$UDID" com.sa3douk.vexel 2>/dev/null || true
               xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
-              sleep 3
+              # wait for the app to actually be frontmost: a fixed sleep raced
+              # with the launch and produced home-screen shots
+              n=0
+              while [ "$n" -lt 30 ]; do
+                if xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.sa3douk.vexel"; then break; fi
+                sleep 1; n=$((n+1))
+              done
+              sleep 4
               case "$screen" in
                 watch:*)   name=watch ;;
                 seek:*)    name=seek ;;
