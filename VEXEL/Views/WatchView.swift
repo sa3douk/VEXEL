@@ -157,9 +157,9 @@ struct WatchView: View {
             }
             Text(i.uploadDate ?? i.uploaded.map { relativeDate($0) } ?? "")
                 .font(NX.ar(12.5)).foregroundStyle(NX.text3)
-            if let q = stream?.qualities.first {
+            if let q = host.qualityLabel ?? stream?.qualities.first?.label {
                 MetaDot()
-                Text(q.label).font(NX.ar(12, .medium)).foregroundStyle(NX.text3)
+                Text(q).font(NX.ar(12, .medium)).foregroundStyle(NX.text3)
             }
         }
         .lineLimit(1)

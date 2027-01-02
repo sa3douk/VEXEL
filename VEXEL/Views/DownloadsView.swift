@@ -115,6 +115,8 @@ struct DownloadsView: View {
                         .font(NX.ar(13, .semibold))
                         .foregroundStyle(NX.text)
                         .lineLimit(2)
+                        .contentShape(Rectangle())
+                        .onTapGesture { if item.isDone { playing = item } }
                     HStack(spacing: 6) {
                         if let q = item.quality {
                             Text(q).font(NX.ar(11, .semibold)).foregroundStyle(NX.accent)
