@@ -5,6 +5,8 @@ struct NXSettings: Codable, Equatable {
     var region: String = "EG"
     var autoplay: Bool = true
     var cleanFeed: Bool = true
+    /// keep playing when the app goes to the background; off unless asked for
+    var backgroundAudio: Bool = false
 }
 
 final class AppStore: ObservableObject {
@@ -120,6 +122,12 @@ final class AppStore: ObservableObject {
         } else {
             saved.insert(VideoLite(id: id, title: title, channelName: channel, channelID: channelID, duration: duration, viewedAt: nil, progress: nil), at: 0)
         }
+        persist()
+    }
+
+    func setBackgroundAudio(_ on: Bool) {
+        guard settings.backgroundAudio != on else { return }
+        settings.backgroundAudio = on
         persist()
     }
 

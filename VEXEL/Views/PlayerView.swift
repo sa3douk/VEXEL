@@ -30,7 +30,11 @@ final class PlayerHost: ObservableObject {
     private var loadedURL: URL?
     private var lastSeekAt = Date.distantPast
     private var interruptionObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
     private var wasPlayingBeforeInterruption = false
+
+    /// false (the default) means audio stops the moment the app leaves the screen
+    var backgroundAudio: Bool = false
 
     /// The player on screen, for the lock screen and headphone buttons.
     private static weak var activeHost: PlayerHost?
@@ -52,6 +56,13 @@ final class PlayerHost: ObservableObject {
                   let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
             // headphones pulled out: stop rather than blast the speaker
             if reason == .oldDeviceUnavailable { self.pause() }
+        }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name("UIApplicationDidEnterBackgroundNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self, !self.backgroundAudio else { return }
+            self.pause()
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
@@ -144,6 +155,11 @@ final class PlayerHost: ObservableObject {
         }
     }
 
+    deinit {
+        if let o = backgroundObserver { NotificationCenter.default.removeObserver(o) }
+        if let o = interruptionObserver { NotificationCenter.default.removeObserver(o) }
+    }
+
     private func detachObservers() {
         if let t = timeObserver { player.removeTimeObserver(t) }
         timeObserver = nil
@@ -158,9 +174,18 @@ final class PlayerHost: ObservableObject {
     private func activateSession() {
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .moviePlayback)
+            // soloAmbient is silenced by the silent switch and by leaving the app;
+            // playback keeps going, which is only what was asked for when the
+            // background-audio setting is on
+            try session.setCategory(backgroundAudio ? .playback : .soloAmbient, mode: .moviePlayback)
             try session.setActive(true)
         } catch { }
+    }
+
+    /// Called when the setting changes, including while a video is playing.
+    func setBackgroundAudio(_ on: Bool) {
+        backgroundAudio = on
+        if player.currentItem != nil { activateSession() }
     }
 
     func play() {

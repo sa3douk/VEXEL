@@ -68,6 +68,8 @@ struct WatchView: View {
                 }
             }
         }
+        .onAppear { host.backgroundAudio = store.settings.backgroundAudio }
+        .onChange(of: store.settings.backgroundAudio) { host.setBackgroundAudio($0) }
         .onAppear {
             if Self.launchedForQuality, let i = info {
                 qualityTarget = i

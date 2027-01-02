@@ -18,6 +18,7 @@ struct SettingsView: View {
                     libraryCard
                     languageCard
                     accentCard
+                    backgroundAudioCard
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
@@ -190,6 +191,23 @@ struct SettingsView: View {
     }
 
     // MARK: accent
+
+    private var backgroundAudioCard: some View {
+        card(title: TR("الصوت")) {
+            Toggle(isOn: Binding(get: { store.settings.backgroundAudio },
+                                 set: { store.setBackgroundAudio($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TR("شغّل الصوت في الخلفية"))
+                        .font(NX.ar(13.5, .medium))
+                        .foregroundStyle(NX.text)
+                    Text(TR("يفضل شغال لما تخرج من التطبيق"))
+                        .font(NX.ar(11.5))
+                        .foregroundStyle(NX.text3)
+                }
+            }
+            .tint(NX.accent)
+        }
+    }
 
     private var accentCard: some View {
         card(title: TR("لون التطبيق")) {

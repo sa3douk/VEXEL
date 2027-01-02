@@ -202,6 +202,10 @@ final class Loc: ObservableObject {
         "مفيش وصف للفناة.": "No description for this channel.",
         "الاشتراك": "Subscribed",
         "امسح البحث": "Clear the search",
+        "الصوت": "Sound",
+        "شغّل الصوت في الخلفية": "Keep audio playing",
+        "يفضل شغال لما تخرج من التطبيق": "Keeps playing when you leave the app",
+
         "شيله من القائمة": "Remove from the list",
         "طلّعه لفوق": "Move it up",
 
