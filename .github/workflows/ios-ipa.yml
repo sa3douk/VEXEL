@@ -164,8 +164,32 @@ jobs:
           bounded 20 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           bounded 120 xcrun simctl install "$UDID" "$APP"
 
-          shot() { bounded 20 xcrun simctl io "$UDID" screenshot "$1" || echo "screenshot timed out: $1"; }
+          shot() {
+            bounded 25 xcrun simctl io "$UDID" screenshot "$1" || true
+            if [ ! -s "$1" ]; then echo "EMPTY screenshot: $1"; return 1; fi
+            return 0
+          }
 
+          # a wedged simulator produces empty screenshots: catch it in seconds
+          # instead of burning the whole run
+          bounded 25 xcrun simctl io "$UDID" screenshot /tmp/preflight.png || true
+          if [ ! -s /tmp/preflight.png ]; then
+            echo "simulator produced no image; restarting it once"
+            bounded 30 xcrun simctl shutdown "$UDID" || true
+            sleep 5
+            bounded 40 xcrun simctl boot "$UDID" || true
+            bounded 90 xcrun simctl bootstatus "$UDID" -b || true
+            bounded 120 xcrun simctl install "$UDID" "$APP" || true
+            bounded 25 xcrun simctl io "$UDID" screenshot /tmp/preflight.png || true
+            if [ ! -s /tmp/preflight.png ]; then
+              echo "simulator still produces no image; failing the run"
+              xcrun simctl list devices | head -20
+              exit 1
+            fi
+            echo "simulator recovered"
+          fi
+
+          missing=0
           for lang in ar en; do
             mkdir -p "shots/$lang"
             for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
@@ -188,11 +212,19 @@ jobs:
                 settings*) name="$screen" ;;
                 *)         name="$screen" ;;
               esac
-              shot "shots/$lang/$name.png"
-              echo "captured $lang/$name"
+              if shot "shots/$lang/$name.png"; then
+                echo "captured $lang/$name"
+              else
+                echo "MISSING $lang/$name"
+                missing=$((missing+1))
+              fi
             done
           done
           ls -la shots/ar shots/en
+          if [ "$missing" -gt 0 ]; then
+            echo "$missing screenshots are missing or empty"
+            exit 1
+          fi
 
       - name: Simulator crash logs
         if: always()
