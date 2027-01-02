@@ -202,6 +202,11 @@ final class Loc: ObservableObject {
         "مفيش وصف للفناة.": "No description for this channel.",
         "الاشتراك": "Subscribed",
         "امسح البحث": "Clear the search",
+        "مصادر بديلة": "Fallback sources",
+        "اسأل مواقع تانية لو يوتيوب فشل": "Ask other sites if YouTube fails",
+        "بتوصلها كلمة البحث ورقم الفيديو. اقفلها لو مش عايزها.": "They receive your search words and the video id. Turn this off to stop that.",
+        "الرابط مش من مصدر موثوق": "That link is not from a trusted source",
+
         "معرّف غير صالح": "Invalid id",
         "الصوت": "Sound",
         "شغّل الصوت في الخلفية": "Keep audio playing",

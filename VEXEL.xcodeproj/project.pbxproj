@@ -21,6 +21,7 @@
 		1ED74E0D535ACF9AE4CB28D5 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1603ADD7DB3F042FF0E24A9C /* Store.swift */; };
 		1FEBC2299F7993B60AC72FF7 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87589C8CCE918156A2EDC1F9 /* Settings.swift */; };
 		9D07507E652396B06D794297 /* FileNaming.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACD8899134DF0EA59CB5A1D6 /* FileNaming.swift */; };
+		B615748037D132C0337887C1 /* MediaURLPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DC7AE8D5DA3339AB6EF2B4 /* MediaURLPolicy.swift */; };
 		815A0FC2FB8BD51F3E5287DF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA970B4B3BB901FC1503C85 /* Theme.swift */; };
 		A8BFF6B162FF211A382232A8 /* VEXELApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF17FD3A6FBB93D92D59FE8 /* VEXELApp.swift */; };
 		5DFC5B6AEC43AE86698FFB92 /* ChannelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0624F8E9ADA286288CB77730 /* ChannelView.swift */; };
@@ -59,6 +60,7 @@
 		1603ADD7DB3F042FF0E24A9C /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		87589C8CCE918156A2EDC1F9 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		ACD8899134DF0EA59CB5A1D6 /* FileNaming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNaming.swift; sourceTree = "<group>"; };
+		19DC7AE8D5DA3339AB6EF2B4 /* MediaURLPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaURLPolicy.swift; sourceTree = "<group>"; };
 		5BA970B4B3BB901FC1503C85 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		CBF17FD3A6FBB93D92D59FE8 /* VEXELApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VEXELApp.swift; sourceTree = "<group>"; };
 		0624F8E9ADA286288CB77730 /* ChannelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelView.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 				1603ADD7DB3F042FF0E24A9C /* Store.swift */,
 				87589C8CCE918156A2EDC1F9 /* Settings.swift */,
 				ACD8899134DF0EA59CB5A1D6 /* FileNaming.swift */,
+				19DC7AE8D5DA3339AB6EF2B4 /* MediaURLPolicy.swift */,
 				5BA970B4B3BB901FC1503C85 /* Theme.swift */,
 			);
 			path = Core;
@@ -264,6 +267,7 @@
 				1ED74E0D535ACF9AE4CB28D5 /* Store.swift in Sources */,
 				1FEBC2299F7993B60AC72FF7 /* Settings.swift in Sources */,
 				9D07507E652396B06D794297 /* FileNaming.swift in Sources */,
+				B615748037D132C0337887C1 /* MediaURLPolicy.swift in Sources */,
 				815A0FC2FB8BD51F3E5287DF /* Theme.swift in Sources */,
 				A8BFF6B162FF211A382232A8 /* VEXELApp.swift in Sources */,
 				5DFC5B6AEC43AE86698FFB92 /* ChannelView.swift in Sources */,

@@ -80,7 +80,8 @@ final class DownloadManager: NSObject, ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("VEXEL/Downloads", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                     attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         }
         return dir
     }
@@ -90,7 +91,8 @@ final class DownloadManager: NSObject, ObservableObject {
     static var tempFolder: URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vexel-dl", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                     attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         }
         return dir
     }
@@ -177,6 +179,17 @@ final class DownloadManager: NSObject, ObservableObject {
 
     func start(videoID: String, info: PipedStreamInfo, option: DownloadOption) {
         guard item(videoID)?.state != .downloading else { return }
+        // a media URL is attacker-influenced data: nothing is written until it
+        // names a host the provider actually uses, over https, on 443
+        if case .failure(let why) = MediaURLPolicy.validate(option.url, provider: .youtube) {
+            var bad = item(videoID) ?? DownloadItem(id: videoID, title: info.title ?? "",
+                                                    channel: info.uploader ?? "",
+                                                    thumb: info.thumbnailUrl, duration: info.duration)
+            bad.state = .failed
+            bad.error = TR("الرابط مش من مصدر موثوق") + " (\(why))"
+            upsert(bad)
+            return
+        }
         var record = item(videoID) ?? DownloadItem(id: videoID,
                                                    title: info.title ?? "",
                                                    channel: info.uploader ?? "",

@@ -36,8 +36,10 @@ jobs:
 
       - name: Unit tests (Foundation only)
         run: |
-          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift Tests/main.swift
+          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift VEXEL/Core/MediaURLPolicy.swift Tests/main.swift
           /tmp/vexel-unit-tests
+          swiftc -O -o /tmp/vexel-hostile VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift VEXEL/Core/MediaURLPolicy.swift Tests/Hostile/main.swift
+          /tmp/vexel-hostile
 
       - name: Build (no code signing)
         run: |
@@ -119,8 +121,10 @@ jobs:
 
       - name: Unit tests (Foundation only)
         run: |
-          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift Tests/main.swift
+          swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift VEXEL/Core/MediaURLPolicy.swift Tests/main.swift
           /tmp/vexel-unit-tests
+          swiftc -O -o /tmp/vexel-hostile VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift VEXEL/Core/MediaURLPolicy.swift Tests/Hostile/main.swift
+          /tmp/vexel-hostile
 
       - name: Build for the simulator
         run: |

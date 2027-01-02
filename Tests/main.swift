@@ -79,6 +79,40 @@ check(URLSafe.pathID("../../etc/passwd") == "etcpasswd", "a path id keeps no sep
 check(URLSafe.pathID("dQw4w9WgXcQ") == "dQw4w9WgXcQ", "a normal id passes through")
 check(URLSafe.pathID("a/b") == "ab", "a slash cannot split the path")
 
+// MARK: media URL policy
+
+func allow(_ u: String, _ p: MediaHost) -> Bool {
+    if case .success = MediaURLPolicy.validate(u, provider: p) { return true }
+    return false
+}
+
+check(allow("https://rr3---sn-abc.googlevideo.com/videoplayback?itag=18", .youtube), "a real googlevideo URL passes")
+check(allow("https://i.ytimg.com/vi/x/hq.jpg", .youtube), "a thumbnail host passes")
+check(!allow("http://rr3.googlevideo.com/x", .youtube), "plain http is refused")
+check(!allow("https://evil-googlevideo.com/x", .youtube), "a suffix impostor is refused")
+check(!allow("https://googlevideo.com.example.net/x", .youtube), "an embedded name is refused")
+check(!allow("https://googlevideo.com@evil.example/x", .youtube), "userinfo cannot fake the host")
+check(!allow("https://127.0.0.1/x", .youtube), "loopback is refused")
+check(!allow("https://[::1]/x", .youtube), "ipv6 loopback is refused")
+check(!allow("https://10.0.0.5/x", .youtube), "a private range is refused")
+check(!allow("https://192.168.1.4/x", .youtube), "a home network address is refused")
+check(!allow("https://169.254.1.1/x", .youtube), "link-local is refused")
+check(!allow("https://localhost/x", .youtube), "localhost is refused")
+check(!allow("https://rr1.googlevideo.com/v#../../x", .youtube), "a fragment is refused")
+check(!allow("https://rr3.googlevideo.com:8443/x", .youtube), "an unexpected port is refused")
+check(allow("https://rr3.googlevideo.com:443/x", .youtube), "the https port is allowed")
+check(!allow("not a url", .youtube), "a malformed string is refused")
+check(!allow("ftp://rr3.googlevideo.com/x", .youtube), "a non-https scheme is refused")
+check(!allow("https://pipedapi.kavin.rocks/streams/x", .youtube), "a provider cannot borrow another's hosts")
+check(allow("https://pipedapi.kavin.rocks/streams/x", .piped), "the piped host passes for piped")
+check(allow("https://inv. materialio.us/x".replacingOccurrences(of: " ", with: ""), .invidious), "the invidious host passes")
+check(MediaURLPolicy.validateRedirect(URL(string: "https://evil.example/x")!, provider: .youtube) == false,
+      "a redirect off the allowlist is refused")
+check(MediaURLPolicy.validateRedirect(URL(string: "https://rr1.googlevideo.com/x")!, provider: .youtube),
+      "a redirect inside the allowlist is allowed")
+check(!MediaURLPolicy.isPrivateDestination("example.com"), "a public name is not private")
+check(MediaURLPolicy.isPrivateDestination("192.168.0.1"), "a private address is detected")
+
 print("")
 if failures > 0 {
     print("\(failures) test(s) failed")

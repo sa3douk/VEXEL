@@ -20,6 +20,7 @@ struct SettingsView: View {
                     languageCard
                     accentCard
                     backgroundAudioCard.id("audio")
+                    fallbackCard
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
@@ -210,6 +211,23 @@ struct SettingsView: View {
                         .font(NX.ar(13.5, .medium))
                         .foregroundStyle(NX.text)
                     Text(TR("يفضل شغال لما تخرج من التطبيق"))
+                        .font(NX.ar(11.5))
+                        .foregroundStyle(NX.text3)
+                }
+            }
+            .tint(NX.accent)
+        }
+    }
+
+    private var fallbackCard: some View {
+        card(title: TR("مصادر بديلة")) {
+            Toggle(isOn: Binding(get: { store.settings.useFallbackProviders },
+                                 set: { store.setFallbackProviders($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TR("اسأل مواقع تانية لو يوتيوب فشل"))
+                        .font(NX.ar(13.5, .medium))
+                        .foregroundStyle(NX.text)
+                    Text(TR("بتوصلها كلمة البحث ورقم الفيديو. اقفلها لو مش عايزها."))
                         .font(NX.ar(11.5))
                         .foregroundStyle(NX.text3)
                 }

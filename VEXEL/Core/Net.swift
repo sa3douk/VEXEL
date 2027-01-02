@@ -67,6 +67,12 @@ enum HTTP {
 }
 
 // MARK: - Piped client (fallback)
+/// Whether third-party mirrors may be contacted. Set from settings; read by the
+/// fallback paths so that with it off no fallback request is ever made.
+enum Fallback {
+    nonisolated(unsafe) static var allowed = true
+}
+
 actor PipedClient {
     static let shared = PipedClient()
     private var preferred = 0
@@ -78,6 +84,7 @@ actor PipedClient {
     }
 
     func get<T: Decodable>(_ path: String) async throws -> T {
+        guard Fallback.allowed else { throw NXError.blocked }
         let list = Pool.piped
         guard !list.isEmpty else { throw NXError.noInstance }
         var lastError: Error = NXError.noInstance
@@ -271,6 +278,7 @@ enum API {
         if let page = try? await InnerTube.search(q, filter: filter), !page.items.isEmpty {
             return SearchPage(items: page.items, next: page.next, source: "YouTube", token: page.next)
         }
+        guard Fallback.allowed else { return SearchPage(items: [], next: nil, source: "YouTube", token: nil) }
         let pipedFilter = filter.type == .channel ? "channels" : "videos"
         if let res = try? await PipedClient.shared.search(q, filter: pipedFilter), let items = res.items, !items.isEmpty {
             return SearchPage(items: items, next: res.nextpage, source: "Piped", token: nil)

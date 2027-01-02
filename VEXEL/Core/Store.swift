@@ -25,6 +25,7 @@ final class AppStore: ObservableObject {
 
     init() {
         load()
+        Fallback.allowed = settings.useFallbackProviders
         if Demo.isOn { seedDemo() }
     }
 
@@ -115,6 +116,13 @@ final class AppStore: ObservableObject {
         } else {
             saved.insert(VideoLite(id: id, title: title, channelName: channel, channelID: channelID, duration: duration, viewedAt: nil, progress: nil), at: 0)
         }
+        persist()
+    }
+
+    func setFallbackProviders(_ on: Bool) {
+        guard settings.useFallbackProviders != on else { return }
+        settings.useFallbackProviders = on
+        Fallback.allowed = on
         persist()
     }
 
