@@ -148,7 +148,8 @@ struct DownloadsView: View {
                         if item.state == .downloading, let speed = manager.speeds[item.id], speed > 0 {
                             Text("·")
                             Text(speedLabel(speed))
-                            if item.total > 0 {
+                            // the dot only when there is an estimate to follow it
+                            if item.total > item.bytes, let s = manager.speeds[item.id], s > 1 {
                                 Text("·")
                                 Text(etaLabel(item))
                             }

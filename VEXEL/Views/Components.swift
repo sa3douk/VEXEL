@@ -621,7 +621,7 @@ struct ActionLabel: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .frame(height: 38)
-        .padding(.horizontal, title.isEmpty ? 13 : 16)
+        .padding(.horizontal, title.isEmpty ? 13 : 13)
         .nxGlassShape(Capsule(style: .continuous), tint: on ? NX.accent.opacity(0.22) : nil, interactive: true)
     }
 }
