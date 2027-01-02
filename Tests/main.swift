@@ -69,6 +69,16 @@ check(FileNaming.safe("a/b") == FileNaming.safe("ab"), "collapsing ids are visib
 let unique = FileNaming.safeUnique("a/b", taken: { $0 == FileNaming.safe("a/b") })
 check(unique != FileNaming.safe("a/b"), "safeUnique avoids an existing name")
 
+// MARK: URL encoding
+
+check(URLSafe.query("physics") == "physics", "a plain query is unchanged")
+check(!URLSafe.query("a&filter=channels").contains("&"), "a query cannot add a parameter")
+check(!URLSafe.query("a=b").contains("="), "a query cannot add a value")
+check(URLSafe.query("فيزياء").hasPrefix("%"), "non-ascii is percent-encoded")
+check(URLSafe.pathID("../../etc/passwd") == "etcpasswd", "a path id keeps no separators")
+check(URLSafe.pathID("dQw4w9WgXcQ") == "dQw4w9WgXcQ", "a normal id passes through")
+check(URLSafe.pathID("a/b") == "ab", "a slash cannot split the path")
+
 print("")
 if failures > 0 {
     print("\(failures) test(s) failed")

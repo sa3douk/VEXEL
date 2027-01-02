@@ -25,3 +25,22 @@ enum FileNaming {
         return "\(base)-\(n)"
     }
 }
+
+/// Percent-encoding for values that go into a URL.
+///
+/// `urlQueryAllowed` keeps `&`, `=` and `?`, so a search for `a&filter=channels`
+/// used to add parameters to the request. Only RFC 3986 unreserved characters
+/// survive here.
+enum URLSafe {
+    private static let unreserved = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+    static func query(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
+    }
+
+    /// An id that is safe as a single path segment: no separators, no dots.
+    static func pathID(_ value: String) -> String {
+        value.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+}

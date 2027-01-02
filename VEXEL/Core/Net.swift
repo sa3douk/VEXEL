@@ -104,24 +104,31 @@ actor PipedClient {
     }
 
     func search(_ q: String, filter: String = "videos") async throws -> PipedSearchResponse {
-        let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
-        return try await get("/search?q=\(enc)&filter=\(filter)")
+        try await get("/search?q=\(URLSafe.query(q))&filter=\(URLSafe.pathID(filter))")
     }
 
     func stream(_ id: String) async throws -> PipedStreamInfo {
-        try await get("/streams/\(id)")
+        let safe = URLSafe.pathID(id)
+        guard !safe.isEmpty else { throw NXError.network(TR("معرّف غير صالح")) }
+        return try await get("/streams/\(safe)")
     }
 
     func channel(_ id: String) async throws -> PipedChannel {
-        try await get("/channel/\(id)")
+        let safe = URLSafe.pathID(id)
+        guard !safe.isEmpty else { throw NXError.network(TR("معرّف غير صالح")) }
+        return try await get("/channel/\(safe)")
     }
 
     func comments(_ id: String) async throws -> PipedComments {
-        try await get("/comments/\(id)")
+        let safe = URLSafe.pathID(id)
+        guard !safe.isEmpty else { throw NXError.network(TR("معرّف غير صالح")) }
+        return try await get("/comments/\(safe)")
     }
 
     func playlist(_ id: String) async throws -> PipedPlaylist {
-        try await get("/playlists/\(id)")
+        let safe = URLSafe.pathID(id)
+        guard !safe.isEmpty else { throw NXError.network(TR("معرّف غير صالح")) }
+        return try await get("/playlists/\(safe)")
     }
 }
 
@@ -268,7 +275,7 @@ enum API {
         if let res = try? await PipedClient.shared.search(q, filter: pipedFilter), let items = res.items, !items.isEmpty {
             return SearchPage(items: items, next: res.nextpage, source: "Piped", token: nil)
         }
-        let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
+        let enc = URLSafe.query(q)
         let type = filter.type == .channel ? "channel" : "video"
         if let res = await InvidiousClient.first("/api/v1/search?q=\(enc)&type=\(type)", as: [InvVideoItem].self), !res.isEmpty {
             return SearchPage(items: res.map { $0.toItem() }, next: nil, source: "Invidious", token: nil)

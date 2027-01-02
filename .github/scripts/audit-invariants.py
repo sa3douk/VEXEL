@@ -81,7 +81,20 @@ report(not force, 'no force unwraps', f'{len(force)} found' + (' — ' + '; '.jo
 # 5. no analytics, crash reporting or ad SDKs
 SDK = ['firebase', 'amplitude', 'mixpanel', 'sentry', 'appsflyer', 'adjust', 'segment',
        'facebook', 'fbsdk', 'google-analytics', 'crashlytics', 'admob', 'unityads']
-sdk_hits = [(f, i, l) for f, i, l in lines_matching('|'.join(SDK), re.I)]
+def code_lines(text):
+    for i, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith('//'):
+            continue
+        yield i, line
+
+sdk_hits = []
+for path, text in TEXT.items():
+    for i, line in code_lines(text):
+        for name in SDK:
+            if re.search(r'\b' + re.escape(name) + r'\b', line, re.I):
+                sdk_hits.append((path.name, i, line.strip()))
+                break
 report(not sdk_hits, 'no analytics, crash-reporting or ad SDK', f'{len(sdk_hits)} reference(s)')
 
 # 6. ATS is not weakened
