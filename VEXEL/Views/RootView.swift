@@ -164,7 +164,10 @@ struct RootView: View {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-nxScreen"), i + 1 < args.count else { return }
         let value = args[i + 1]
-        let parts = value.split(separator: ":", maxSplits: 1).map(String.init)
+        var parts = value.split(separator: ":", maxSplits: 1).map(String.init)
+        // screen names are matched without case: "settingsAudio" and
+        // "settingsaudio" must both work, a mismatch used to land on home
+        parts[0] = parts[0].lowercased()
         switch parts[0] {
         case "subs", "channels": tab = .channels
         case "search", "explore": tab = .explore
