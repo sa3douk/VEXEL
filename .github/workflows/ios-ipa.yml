@@ -177,6 +177,18 @@ jobs:
           done
           ls -la shots/ar shots/en
 
+      - name: Simulator crash logs
+        if: always()
+        run: |
+          echo "----- recent app logs -----"
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 12m --style compact \
+            --predicate 'process == "VEXEL" OR eventMessage CONTAINS "VEXEL"' 2>/dev/null | tail -80 || echo "no logs"
+          echo "----- crash reports -----"
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); do
+            echo "== $f"; head -80 "$f"
+          done
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
