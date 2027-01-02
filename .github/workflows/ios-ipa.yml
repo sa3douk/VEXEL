@@ -14,7 +14,7 @@ jobs:
   ipa:
     name: Unsigned IPA
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -75,7 +75,7 @@ jobs:
   screenshots:
     name: Simulator screenshots
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -164,21 +164,22 @@ jobs:
           bounded 20 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
           bounded 120 xcrun simctl install "$UDID" "$APP"
 
-          shot() { bounded 30 xcrun simctl io "$UDID" screenshot "$1" || echo "screenshot timed out: $1"; }
+          shot() { bounded 20 xcrun simctl io "$UDID" screenshot "$1" || echo "screenshot timed out: $1"; }
 
           for lang in ar en; do
             mkdir -p "shots/$lang"
             for screen in ${SCREENS:-home subs search settings watch:demo01 quality downloads channel:UCphys playlist}; do
-              bounded 20 xcrun simctl terminate "$UDID" com.sa3douk.vexel || true
-              bounded 60 xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
+              bounded 10 xcrun simctl terminate "$UDID" com.sa3douk.vexel || true
+              bounded 30 xcrun simctl launch --terminate-running-process "$UDID" com.sa3douk.vexel -nxDemo -nxLang "$lang" -nxScreen "$screen" || echo "launch failed for $screen"
               # wait for the app to actually be frontmost: a fixed sleep raced
-              # with the launch and produced home-screen shots
+              # with the launch and produced home-screen shots. Every probe is
+              # capped short: a slow probe here used to eat the whole run.
               n=0
-              while [ "$n" -lt 15 ]; do
-                if bounded 12 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.sa3douk.vexel"; then break; fi
+              while [ "$n" -lt 6 ]; do
+                if bounded 3 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "com.sa3douk.vexel"; then break; fi
                 sleep 1; n=$((n+1))
               done
-              sleep 3
+              sleep 2
               case "$screen" in
                 watch:*)   name=watch ;;
                 seek:*)    name=seek ;;
