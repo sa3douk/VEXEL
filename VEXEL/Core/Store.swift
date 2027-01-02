@@ -150,6 +150,21 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    func removeVideo(_ videoID: String, from playlistID: UUID) {
+        guard let i = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
+        playlists[i].videos.removeAll { $0.id == videoID }
+        persist()
+    }
+
+    func moveVideo(in playlistID: UUID, from: Int, to: Int) {
+        guard let i = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
+        let count = playlists[i].videos.count
+        guard from >= 0, from < count, to >= 0, to < count, from != to else { return }
+        let v = playlists[i].videos.remove(at: from)
+        playlists[i].videos.insert(v, at: to)
+        persist()
+    }
+
     func add(_ video: VideoLite, to playlistID: UUID) {
         guard let i = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
         if !playlists[i].videos.contains(where: { $0.id == video.id }) {

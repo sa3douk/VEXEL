@@ -23,7 +23,7 @@ struct PlaylistView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(p.videos.enumerated()), id: \.element.id) { i, v in
                                 NavigationLink(value: Route.watch(v.id)) {
-                                    trackRow(index: i + 1, title: v.title, channel: v.channelName,
+                                    trackRow(videoID: v.id, index: i + 1, title: v.title, channel: v.channelName,
                                              thumb: videoThumb(v.id), duration: v.duration, playing: false)
                                 }
                                 .buttonStyle(Pressable())
@@ -40,7 +40,7 @@ struct PlaylistView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(demoVideos.enumerated()), id: \.element.id) { i, v in
                                 NavigationLink(value: Route.watch(v.videoID ?? "")) {
-                                    trackRow(index: i + 1, title: v.displayTitle, channel: shortChannel(v.uploaderName),
+                                    trackRow(videoID: v.videoID ?? "", index: i + 1, title: v.displayTitle, channel: shortChannel(v.uploaderName),
                                              thumb: v.thumbURL, duration: v.duration, playing: i == 1)
                                 }
                                 .buttonStyle(Pressable())
@@ -99,7 +99,7 @@ struct PlaylistView: View {
                         }
                         .frame(height: 38)
                         .padding(.horizontal, NX.hpad)
-                        .background(Capsule().fill(NX.accent).shadow(color: NX.accent.opacity(0.32), radius: 13, y: 6))
+                        .background(Capsule().fill(NX.accent))
                     }
                     .buttonStyle(Pressable())
                 }
@@ -110,7 +110,7 @@ struct PlaylistView: View {
         .padding(.bottom, 4)
     }
 
-    private func trackRow(index: Int, title: String, channel: String, thumb: URL?, duration: Int?, playing: Bool) -> some View {
+    private func trackRow(videoID: String, index: Int, title: String, channel: String, thumb: URL?, duration: Int?, playing: Bool) -> some View {
         HStack(spacing: 12) {
             Group {
                 if playing {
@@ -144,7 +144,16 @@ struct PlaylistView: View {
                 Text(channel).font(NX.ar(12)).foregroundStyle(NX.text3).lineLimit(1)
             }
             Spacer(minLength: 0)
-            NXIcon(name: "drag", size: 18, color: NX.text3)
+            Menu {
+                Button(TR("شيله من القائمة")) { store.removeVideo(videoID, from: playlistID) }
+                if index > 1 {
+                    Button(TR("طلّعه لفوق")) { store.moveVideo(in: playlistID, from: index - 1, to: index - 2) }
+                }
+            } label: {
+                NXIcon(name: "more", size: 16, color: NX.text3)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
         }
         .padding(.horizontal, NX.hpad)
         .padding(.vertical, 9)

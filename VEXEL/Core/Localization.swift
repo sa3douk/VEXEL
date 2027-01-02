@@ -202,6 +202,9 @@ final class Loc: ObservableObject {
         "مفيش وصف للفناة.": "No description for this channel.",
         "الاشتراك": "Subscribed",
         "امسح البحث": "Clear the search",
+        "شيله من القائمة": "Remove from the list",
+        "طلّعه لفوق": "Move it up",
+
         "ترتيب حسب:": "Sort by:",
         "مفيش قنوات لسه": "No channels yet",
         "افتح أي قناة واشترك فيها، وهتلاقيها هنا.": "Open any channel and subscribe; it shows up here.",
