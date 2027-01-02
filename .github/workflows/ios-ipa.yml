@@ -29,7 +29,10 @@ jobs:
           xcode-select -p
 
       - name: Localization sanity check
-        run: python3 .github/scripts/check-duplicate-keys.py
+        run: |
+          python3 .github/scripts/test-check-duplicate-keys.py
+          python3 .github/scripts/check-duplicate-keys.py VEXEL
+          python3 .github/scripts/audit-invariants.py
 
       - name: Build (no code signing)
         run: |
@@ -104,7 +107,10 @@ jobs:
           echo "Simulator: $UDID"
 
       - name: Localization sanity check
-        run: python3 .github/scripts/check-duplicate-keys.py
+        run: |
+          python3 .github/scripts/test-check-duplicate-keys.py
+          python3 .github/scripts/check-duplicate-keys.py VEXEL
+          python3 .github/scripts/audit-invariants.py
 
       - name: Build for the simulator
         run: |
