@@ -263,7 +263,6 @@ final class Loc: ObservableObject {
         "في الفيديو ده:": "In this video:",
         "التالي": "Up next",
         "ابحث عن قناة": "Search channel",
-        "ترتيب حسب:": "Sort by:",
         "قائمة التشغيل": "Playlist",
         "تشغيل الكل": "Play all",
         "خلط": "Shuffle",

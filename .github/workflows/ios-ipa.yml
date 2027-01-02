@@ -28,6 +28,9 @@ jobs:
           xcodebuild -version
           xcode-select -p
 
+      - name: Localization sanity check
+        run: python3 .github/scripts/check-duplicate-keys.py
+
       - name: Build (no code signing)
         run: |
           set -o pipefail
@@ -72,7 +75,7 @@ jobs:
   screenshots:
     name: Simulator screenshots
     runs-on: macos-15
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -99,6 +102,9 @@ jobs:
           test -n "$UDID" || { echo "no simulator found"; exit 1; }
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           echo "Simulator: $UDID"
+
+      - name: Localization sanity check
+        run: python3 .github/scripts/check-duplicate-keys.py
 
       - name: Build for the simulator
         run: |
@@ -186,7 +192,10 @@ jobs:
           echo "----- crash reports -----"
           ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 || true
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); do
-            echo "== $f"; head -80 "$f"
+            echo "== $f"
+            head -220 "$f"
+            echo "----- frames -----"
+            grep -o '"symbol" *: *"[^"]*"' "$f" | head -40
           done
 
       - name: Upload screenshots
