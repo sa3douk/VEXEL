@@ -22,9 +22,11 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, NX.hpad)
                 .padding(.top, 4)
-                .padding(.bottom, NX.bottomPad + 8)
+                .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            // the page ends above the dock: nothing scrolls underneath it
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: NX.dockInset) }
         }
     }
 

@@ -37,6 +37,9 @@ enum NX {
     static let hpad: CGFloat      = 16
     static let feedGap: CGFloat   = 26
     static let bottomPad: CGFloat = 206
+    /// height the floating dock takes off the bottom of a scrolling screen, so a
+    /// scroll view can end above it instead of running underneath
+    static let dockInset: CGFloat = 104
     static let topBarH: CGFloat   = 58
     static let dockH: CGFloat     = 66
     static let dockItemH: CGFloat = 49
