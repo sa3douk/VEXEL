@@ -86,7 +86,8 @@ struct WatchView: View {
                 NXPlayer(host: host, url: stream?.url, poster: info?.thumbURL,
                          source: stream?.source, durationHint: Double(info?.duration ?? 0),
                          qualities: stream?.qualities ?? [], autoplay: false,
-                         fullscreen: $fullscreen, onNext: playNext, onRetry: { Task { await load() } },
+                         fullscreen: $fullscreen, onNext: playNext, onProgress: saveProgress,
+                         onRetry: { Task { await load() } },
                          tracks: info?.subtitles ?? [])
             }
             .preferredColorScheme(.dark)
@@ -114,10 +115,10 @@ struct WatchView: View {
                      autoplay: store.settings.autoplay,
                      fullscreen: $fullscreen,
                      onNext: playNext,
+                     onProgress: saveProgress,
                      onRetry: { Task { await load() } },
                      loadingStream: loading || stream == nil,
-                     tracks: info?.subtitles ?? [],
-                     onProgress: saveProgress)
+                     tracks: info?.subtitles ?? [])
             HStack {
                 Button { dismiss() } label: {
                     NXIcon(name: "back", size: 21, color: .white)
