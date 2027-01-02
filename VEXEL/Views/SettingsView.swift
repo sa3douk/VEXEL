@@ -13,7 +13,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             header
             ScrollView {
-                VStack(spacing: 12) {
+                VStack(spacing: 8) {
                     downloadsCard
                     libraryCard
                     languageCard
@@ -21,7 +21,7 @@ struct SettingsView: View {
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
-                .padding(.top, 8)
+                .padding(.top, 4)
                 .padding(.bottom, NX.bottomPad + 8)
             }
             .scrollIndicators(.hidden)
