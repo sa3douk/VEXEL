@@ -356,6 +356,8 @@ final class PlayerUIView: UIView {
 /// Screenshot-only switches, set from the launch arguments.
 enum NXDebug {
     static var forceRipple = false
+    /// CI only: open settings scrolled to the audio card so it can be photographed
+    static var scrollSettingsToAudio = false
 }
 
 struct NXPlayer: View {

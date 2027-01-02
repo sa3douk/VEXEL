@@ -12,13 +12,14 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
                     downloadsCard
                     libraryCard
                     languageCard
                     accentCard
-                    backgroundAudioCard
+                    backgroundAudioCard.id("audio")
                     githubCard
                 }
                 .padding(.horizontal, NX.hpad)
@@ -28,6 +29,14 @@ struct SettingsView: View {
             .scrollIndicators(.hidden)
             // the page ends above the dock: nothing scrolls underneath it
             .padding(.bottom, NX.dockInset)
+            .onAppear {
+                if NXDebug.scrollSettingsToAudio {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        withAnimation(nil) { proxy.scrollTo("audio", anchor: .bottom) }
+                    }
+                }
+            }
+            }
         }
     }
 

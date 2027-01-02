@@ -170,6 +170,9 @@ struct RootView: View {
         case "search", "explore": tab = .explore
         case "library": tab = .settings
         case "settings": tab = .settings
+        case "settingsaudio":
+            NXDebug.scrollSettingsToAudio = true
+            tab = .settings
         case "seek":
             NXDebug.forceRipple = true
             tab = .home
