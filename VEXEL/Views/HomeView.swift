@@ -173,6 +173,21 @@ struct HomeView: View {
                                 RemoteImage(url: videoThumb(v.id), radius: 12)
                                     .frame(width: 172, height: 97)
                                     .clipped()
+                                    .overlay(alignment: .bottom) {
+                                        // how far he got last time, so "continue" is literal
+                                        if let p = v.progress, p > 0.02 {
+                                            GeometryReader { g in
+                                                ZStack(alignment: .leading) {
+                                                    Capsule().fill(Color.white.opacity(0.22))
+                                                    Capsule().fill(NX.accent)
+                                                        .frame(width: max(2, g.size.width * min(1, p)))
+                                                }
+                                            }
+                                            .frame(height: 3)
+                                            .padding(.horizontal, 6)
+                                            .padding(.bottom, 5)
+                                        }
+                                    }
                                     .overlay(alignment: .bottomTrailing) {
                                         if let d = v.duration, d > 0 {
                                             Text(durationText(d))
