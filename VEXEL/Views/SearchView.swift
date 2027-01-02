@@ -263,6 +263,7 @@ struct SearchView: View {
                         }
                         .buttonStyle(Pressable())
                     }
+                }
                 if let token = nextToken {
                     ProgressView()
                         .tint(NX.text3)
@@ -288,8 +289,6 @@ struct SearchView: View {
                         .foregroundStyle(NX.text3)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
-                }
-
                 }
             }
         }

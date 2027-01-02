@@ -125,7 +125,8 @@ struct SubscriptionsView: View {
     }
 
     private func channelRow(_ c: SubRow) -> some View {
-        let subscribed = store.isSubscribed(c.id)
+        // demo channels are shown because they are the sample subscriptions
+        let subscribed = Demo.isOn || store.isSubscribed(c.id)
         // the row opens the channel; the subscribe button sits beside the link,
         // never inside it, so a tap on it toggles instead of navigating
         return HStack(spacing: 12) {
