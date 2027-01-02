@@ -26,7 +26,7 @@ struct SettingsView: View {
             }
             .scrollIndicators(.hidden)
             // the page ends above the dock: nothing scrolls underneath it
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: NX.dockInset) }
+            .padding(.bottom, NX.dockInset)
         }
     }
 
