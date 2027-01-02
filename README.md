@@ -31,17 +31,29 @@ No VEXEL account. No unnecessary dependencies. Your personal library stays on yo
 
 <div align="center">
 
+**العربية**
+
 | Home | Search | Player |
 |:---:|:---:|:---:|
-| `Add home screenshot` | `Add search screenshot` | `Add player screenshot` |
+| <img src="docs/screenshots/ar/home.png" width="230" alt="Home, Arabic"> | <img src="docs/screenshots/ar/search.png" width="230" alt="Search, Arabic"> | <img src="docs/screenshots/ar/watch.png" width="230" alt="Player, Arabic"> |
 
-| Library | Downloads | Settings |
+| Subscriptions | Downloads | Settings |
 |:---:|:---:|:---:|
-| `Add library screenshot` | `Add downloads screenshot` | `Add settings screenshot` |
+| <img src="docs/screenshots/ar/subscriptions.png" width="230" alt="Subscriptions, Arabic"> | <img src="docs/screenshots/ar/downloads.png" width="230" alt="Downloads, Arabic"> | <img src="docs/screenshots/ar/settings.png" width="230" alt="Settings, Arabic"> |
+
+**English**
+
+| Home | Search | Player |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/en/home.png" width="230" alt="Home, English"> | <img src="docs/screenshots/en/search.png" width="230" alt="Search, English"> | <img src="docs/screenshots/en/watch.png" width="230" alt="Player, English"> |
+
+| Subscriptions | Downloads | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/en/subscriptions.png" width="230" alt="Subscriptions, English"> | <img src="docs/screenshots/en/downloads.png" width="230" alt="Downloads, English"> | <img src="docs/screenshots/en/settings.png" width="230" alt="Settings, English"> |
 
 </div>
 
-*Screenshots will be added to `docs/screenshots/`.*
+*Captured from the current build on the iOS 26 simulator. Arabic first, then English.*
 
 ## Features
 
