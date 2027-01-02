@@ -202,7 +202,7 @@ struct WatchView: View {
                                      channelID: i.channelID, duration: i.duration)
                 }
                 if !store.playlists.isEmpty {
-                    Section(TR("أضف لقائمة")) {
+                    Section {
                         ForEach(store.playlists) { pl in
                             Button(pl.name) {
                                 store.add(VideoLite(id: activeID, title: i.title ?? "",
@@ -211,7 +211,7 @@ struct WatchView: View {
                                                     viewedAt: nil, progress: nil), to: pl.id)
                             }
                         }
-                    }
+                    } header: { Text(TR("أضف لقائمة")) }
                 }
                 Button(TR("قائمة تشغيل جديدة")) {
                     store.createPlaylist(named: TR("قائمة جديدة"))

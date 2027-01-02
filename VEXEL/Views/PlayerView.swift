@@ -568,17 +568,17 @@ struct NXPlayer: View {
                 Button(captions.enabled ? TR("إيقاف الترجمة") : TR("تشغيل الترجمة")) {
                     captions.enabled.toggle()
                 }
-                Section(TR("اللغة")) {
+                Section {
                     ForEach(Array(tracks.enumerated()), id: \.offset) { _, t in
                         Button(t.name ?? t.code ?? "") {
                             Task { await captions.load(base: t.url ?? "", language: nil, name: t.name ?? "") }
                         }
                     }
-                }
-                Section(TR("ترجمة")) {
+                } header: { Text(TR("اللغة")) }
+                Section {
                     Button(TR("عربي")) { translateCaptions(to: "ar") }
                     Button("English") { translateCaptions(to: "en") }
-                }
+                } header: { Text(TR("ترجمة")) }
             }
         } label: {
             NXIcon(name: "cc", size: 20, color: captions.enabled ? NX.accent : .white)
