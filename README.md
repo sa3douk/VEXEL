@@ -21,7 +21,7 @@ VEXEL -nxDemo -nxLang ar -nxScreen home
 ```
 
 `-nxLang` accepts `ar en fr de es tr ru id ur fa pt it hi ms`.
-`-nxScreen` accepts `home subs search settings library watch:<videoId> channel:<channelId> playlist`.
+`-nxScreen` accepts `home subs search settings settingsaudio library watch:<videoId> channel:<channelId> playlist`.
 
 ## How it works
 
@@ -36,6 +36,18 @@ VEXEL -nxDemo -nxLang ar -nxScreen home
 `VEXEL/Core/Net.swift` holds the HTTP layer, a public Piped/Invidious fallback (used only if InnerTube fails), and `StreamResolver`, which picks a playable stream and an HLS master playlist for quality switching.
 
 `VEXEL/Core/LiquidGlass.swift` wraps the iOS 26 glass APIs (`glassEffect`, `GlassEffectContainer`, `.buttonStyle(.glass)`) with fallbacks for iOS 16–25. Glass is used on the dock, the mini player, the floating player controls and the watch-screen buttons only — never on headers, cards or content.
+
+Settings has two switches that change what leaves the device or keeps running in the background:
+
+- **Sound → Keep audio playing** (off by default). Off means playback stops and the audio session is released when
+  the app leaves the screen; on means it keeps playing, which is what the app did before this became a choice.
+- **Fallback sources** (on by default). Off means the app never contacts a third-party Piped or Invidious mirror,
+  even when YouTube itself fails. Those mirrors receive the search words and the video id, which the row says in
+  both languages.
+
+Every media URL is checked before it is used: https only, a host on the provider's own allowlist, no port other
+than 443, no credentials, no fragment, and loopback, link-local and private addresses refused
+(`VEXEL/Core/MediaURLPolicy.swift`).
 
 Everything else is ordinary SwiftUI: `HomeView`, `SearchView`, `WatchView`, `PlayerView`, `ChannelView`, `SubscriptionsView`, `SettingsView`, `PlaylistView`, with `Store.swift` for the on-device library (history, playlists, subscriptions, accent colour, language).
 

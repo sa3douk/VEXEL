@@ -3,7 +3,21 @@
 No macOS / Xcode / iOS simulator exists in this build environment, so the port was verified in
 layers. Everything below was executed here; the commands are reproducible.
 
-## 1. Swift syntax — all 19 files
+## 0. Where this is verified now
+
+The app builds and screenshots on GitHub's macOS runners (`.github/workflows/ios-ipa.yml`, two jobs). Before
+either build, four checks run and fail the job on a violation:
+
+```
+swiftc -O -o /tmp/vexel-unit-tests VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift \
+        VEXEL/Core/MediaURLPolicy.swift Tests/main.swift && /tmp/vexel-unit-tests     # 50 tests
+swiftc -O -o /tmp/vexel-hostile   VEXEL/Core/Settings.swift VEXEL/Core/FileNaming.swift \
+        VEXEL/Core/MediaURLPolicy.swift Tests/Hostile/main.swift && /tmp/vexel-hostile # 33 hostile cases
+python3 .github/scripts/test-check-duplicate-keys.py && python3 .github/scripts/check-duplicate-keys.py VEXEL
+python3 .github/scripts/audit-invariants.py
+```
+
+## 1. Swift syntax — 27 files
 ```
 swiftc -parse VEXEL/**/*.swift          # swift-5.10.1 toolchain
 → ALL FILES PARSE CLEAN
