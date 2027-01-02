@@ -201,6 +201,7 @@ final class Loc: ObservableObject {
         "مش قادر أكمّل التنزيل، جرّب تاني": "Can't continue the download, try again",
         "مفيش وصف للفناة.": "No description for this channel.",
         "الاشتراك": "Subscribed",
+        "امسح البحث": "Clear the search",
         "ترتيب حسب:": "Sort by:",
         "مفيش قنوات لسه": "No channels yet",
         "افتح أي قناة واشترك فيها، وهتلاقيها هنا.": "Open any channel and subscribe; it shows up here.",

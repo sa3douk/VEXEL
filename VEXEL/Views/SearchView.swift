@@ -82,6 +82,25 @@ struct SearchView: View {
                     .font(NX.ar(16))
                     .foregroundStyle(NX.text)
                     .onSubmit { Task { await search() } }
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                        results = []
+                        unsorted = []
+                        suggestions = []
+                        nextToken = nil
+                        didSearch = false
+                        error = nil
+                        focused = true
+                    } label: {
+                        NXIcon(name: "plus", size: 15, color: NX.text3)
+                            .rotationEffect(.degrees(45))
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(TR("امسح البحث")))
+                }
             }
             .padding(.horizontal, 16)
             .frame(height: 46)
