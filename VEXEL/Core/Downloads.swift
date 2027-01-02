@@ -352,7 +352,7 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 
     private func cleanupTemps() {
-        try? FileManager.default.removeItem(at: tempFolder)
+        try? FileManager.default.removeItem(at: Self.tempFolder)
     }
 }
 
@@ -403,7 +403,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
             fail(id, TR("السيرفر رفض التنزيل") + " (\(http.statusCode))")
             return
         }
-        let temp = tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))
+        let temp = Self.tempFolder.appendingPathComponent(UUID().uuidString + (isAudio ? ".m4a" : ".mp4"))
         do {
             try FileManager.default.moveItem(at: location, to: temp)
         } catch {
